@@ -17,7 +17,7 @@ struct OnboardingWelcomeStep: View {
                 Text(MCConstants.appName)
                     .font(.system(size: 40, weight: .semibold))
             }
-            Text("Free up space safely. Nothing is deleted for good until you empty the Trash.")
+            Text("Free up space safely. Caches and temp files are removed directly; your files stay safe in the Trash.")
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -98,8 +98,8 @@ struct OnboardingResultsStep: View {
             .frame(maxWidth: 300)
             VStack(spacing: 10) {
                 OnboardingPrimaryButton(
-                    title: "Move \(FileSizeFormatter.format(bytes)) to Trash",
-                    systemImage: "trash",
+                    title: "Clean \(FileSizeFormatter.format(bytes))",
+                    systemImage: "sparkles",
                     action: onClean
                 )
                 Button("Review everything first", action: onReview)
@@ -131,9 +131,9 @@ struct OnboardingCleanedStep: View {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 48))
                 .foregroundStyle(.green)
-            Text("\(FileSizeFormatter.format(bytes)) moved to the Trash")
+            Text("\(FileSizeFormatter.format(bytes)) cleaned")
                 .font(.system(size: 22, weight: .semibold))
-            Text("You can put anything back until you empty the Trash. Space is freed once you do.")
+            Text("Caches and temporary files were removed directly. Any user files stay in the Trash until you empty it.")
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -159,7 +159,7 @@ struct OnboardingFullDiskAccessStep: View {
             VStack(alignment: .leading, spacing: 10) {
                 promise("eye", "Only cleans when you say")
                 promise("icloud.slash", "Nothing leaves your Mac")
-                promise("trash", "Everything goes to the Trash")
+                promise("trash", "User files stay safe in the Trash")
             }
             Text("macOS calls this Full Disk Access. Turn it off anytime in System Settings.")
                 .font(.system(size: 11))

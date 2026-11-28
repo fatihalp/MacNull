@@ -15,6 +15,7 @@ public enum CleanActions {
         onProgress: (@Sendable (CleaningEngine.Progress) -> Void)? = nil
     ) async -> CleaningEngine.CleanResult {
         var deleteItems: [FileItem] = []
+        var dispositions: [String: CleanDisposition] = [:]
         var thinItems: [FileItem] = []
         for result in results {
             for item in result.items where selectedItems.contains(item.url) {
@@ -23,6 +24,11 @@ public enum CleanActions {
                     thinItems.append(item)
                 default:
                     deleteItems.append(item)
+                    let key = (item.url.path(percentEncoded: false) as NSString).standardizingPath
+                    let disposition = DeletionPolicy.disposition(for: result.category, url: item.url)
+                    if dispositions[key] != .trash {
+                        dispositions[key] = disposition
+                    }
                 }
             }
         }
@@ -36,6 +42,20 @@ public enum CleanActions {
                 error: "In use by another app, skipped"
             )
         }
+
+        var permanentItems: [FileItem] = []
+        var trashItems: [FileItem] = []
+        for item in dedupedItems {
+            let key = (item.url.path(percentEncoded: false) as NSString).standardizingPath
+            let disposition = dispositions[key] ?? DeletionPolicy.disposition(for: item.url)
+            switch disposition {
+            case .permanent:
+                permanentItems.append(item)
+            case .trash:
+                trashItems.append(item)
+            }
+        }
+
         let totalItemsCount = max(dedupedItems.count, 1)
 
         onProgress?(CleaningEngine.Progress(
@@ -45,11 +65,52 @@ public enum CleanActions {
             freedBytesSoFar: 0
         ))
 
-        let deleteResult = await engine.clean(
-            items: dedupedItems,
-            mode: .trash,
-            onProgress: onProgress
-        )
+        let permanentResult: CleaningEngine.CleanResult
+        if permanentItems.isEmpty {
+            permanentResult = CleaningEngine.CleanResult(
+                removedCount: 0, freedBytes: 0, removedURLs: [],
+                errors: [], skippedCount: 0
+            )
+        } else {
+            permanentResult = await engine.clean(
+                items: permanentItems,
+                mode: .permanent,
+                onProgress: { progress in
+                    onProgress?(CleaningEngine.Progress(
+                        totalItems: totalItemsCount,
+                        processedItems: progress.processedItems,
+                        removedSoFar: progress.removedSoFar,
+                        freedBytesSoFar: progress.freedBytesSoFar
+                    ))
+                }
+            )
+        }
+
+        let trashResult: CleaningEngine.CleanResult
+        if trashItems.isEmpty || Task.isCancelled {
+            trashResult = CleaningEngine.CleanResult(
+                removedCount: 0, freedBytes: 0, removedURLs: [],
+                errors: [], skippedCount: 0
+            )
+        } else {
+            let baseProcessed = permanentItems.count
+            let baseRemoved = permanentResult.removedCount
+            let baseFreed = permanentResult.freedBytes
+            trashResult = await engine.clean(
+                items: trashItems,
+                mode: .trash,
+                onProgress: { progress in
+                    onProgress?(CleaningEngine.Progress(
+                        totalItems: totalItemsCount,
+                        processedItems: baseProcessed + progress.processedItems,
+                        removedSoFar: baseRemoved + progress.removedSoFar,
+                        freedBytesSoFar: baseFreed + progress.freedBytesSoFar
+                    ))
+                }
+            )
+        }
+
+        let deleteResult = permanentResult.merging(trashResult)
         let skipped = CleaningEngine.CleanResult(
             removedCount: 0, freedBytes: 0, removedURLs: [],
             errors: busyErrors, skippedCount: busyErrors.count

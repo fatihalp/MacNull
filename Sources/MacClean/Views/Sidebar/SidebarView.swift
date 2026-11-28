@@ -48,7 +48,7 @@ public struct SidebarView: View {
         .padding(.top, 8)
         .onAppear { appState.trashSizeController.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: .cleanCompleted)) { _ in appState.trashSizeController.refresh() }
-        .help("Cleaned items stay in the Trash until you empty it, so you can put them back.")
+        .help("User files and recoverable items stay in the Trash until you empty it.")
     }
 
     private var settingsFooter: some View {

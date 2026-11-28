@@ -17,6 +17,7 @@ public final class AppState {
     @ObservationIgnored lazy var unusedAppsController = UnusedAppsController(engine: cleaningEngine)
     @ObservationIgnored lazy var extensionsController = ExtensionsController(engine: cleaningEngine)
     @ObservationIgnored lazy var duplicatesController = DuplicatesController(engine: cleaningEngine)
+    @ObservationIgnored lazy var spaceLensController = SpaceLensController(engine: cleaningEngine)
     @ObservationIgnored private var scanControllers: [ScanFeature: ScanController] = [:]
 
     func scanController(for feature: ScanFeature) -> ScanController {

@@ -96,10 +96,19 @@ public struct SafetyGuard: Sendable {
             return !path.hasPrefix("/library/caches/") && !path.hasPrefix("/library/logs/")
         }
         if PathExclusion.isInside(path, root: "/var") {
+            if protectedDarwinTempPaths.contains(where: { PathExclusion.isInside(path, root: $0) }) {
+                return true
+            }
             return !allowedVarPrefixes.contains(where: path.hasPrefix)
         }
         return PathExclusion.isInside(path, root: "/private")
     }
+
+    private static let protectedDarwinTempPaths: [String] = {
+        guard let tempDir = MCConstants.darwinUserTempDir else { return [] }
+        let base = canonicalizeMacOSFirmlinks(tempDir.standardizedFileURL.path(percentEncoded: false)).lowercased()
+        return ["apptranslocation", ".addressbooklocks", ".links", "temporaryitems"].map { "\(base)/\($0)" }
+    }()
 
     private static let allowedVarPrefixes = ["/var/log/"] + [
         MCConstants.darwinUserCacheDir,

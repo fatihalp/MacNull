@@ -309,11 +309,15 @@ public actor CleaningEngine {
 
 public extension CleaningEngine.CleanResult {
     func summary(selectedCount: Int) -> CleanSummary {
-        CleanSummary(
+        let trashed = trashedItems.count
+        let permanent = max(0, removedCount - trashed)
+        return CleanSummary(
             selectedCount: selectedCount,
             removedCount: removedCount,
             freedBytes: freedBytes,
-            errorMessages: errors.map(\.error)
+            errorMessages: errors.map(\.error),
+            trashedCount: trashed,
+            permanentlyDeletedCount: permanent
         )
     }
 

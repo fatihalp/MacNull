@@ -23,11 +23,11 @@ struct OnboardingFlowView: View {
                     OnboardingResultsStep(
                         bytes: controller.safeBytes,
                         breakdown: controller.breakdown,
-                        onClean: controller.moveSafeItemsToTrash,
+                        onClean: controller.cleanSafeItems,
                         onReview: controller.reviewEverything
                     )
                 case .cleaning:
-                    OnboardingProgressStep(title: "Moving to Trash...")
+                    OnboardingProgressStep(title: "Cleaning...")
                 case .cleaned:
                     OnboardingCleanedStep(bytes: controller.safeBytes, onContinue: controller.continueAfterCleaning)
                 case .fullDiskAccess:

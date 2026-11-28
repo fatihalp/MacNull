@@ -424,7 +424,7 @@ struct ModuleContainerView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 52))
                     .foregroundStyle(.primary)
-                SizeDisplay(size: summary.freedBytes, label: "moved to Trash")
+                SizeDisplay(size: summary.freedBytes, label: summary.completionLabel)
                     .foregroundStyle(.primary)
                 if summary.removedCount < summary.selectedCount {
                     Text("\(summary.removedCount) of \(summary.selectedCount) items removed" +
