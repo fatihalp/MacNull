@@ -131,6 +131,24 @@ public enum MCConstants {
         return fallback.isEmpty ? nil : URL(filePath: fallback)
     }
 
+    public static let darwinTempExcludePatterns: [String] = [
+        "AppTranslocation",
+        ".AddressBookLocks",
+        ".LINKS",
+        "TemporaryItems",
+        ".DS_Store",
+    ]
+
+    public static let darwinCacheExcludePatterns: [String] = [
+        ".DS_Store",
+        "com.apple.LaunchServices",
+        "com.apple.iconservices",
+        "com.apple.bird",
+        "com.apple.ProtectedCloudKeySyncing",
+        "Sandbox",
+        "ShortcutsSandboxCache",
+    ]
+
     public static let userTrash = home.appending(path: ".Trash")
     public static let downloads = home.appending(path: "Downloads")
     public static let documentVersions = home.appending(path: ".DocumentRevisions-V100")

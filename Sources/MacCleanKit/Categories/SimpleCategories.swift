@@ -21,10 +21,18 @@ public struct UserCacheCategory: JunkCategory {
             ),
         ]
         if let darwinCache: URL = MCConstants.darwinUserCacheDir {
-            list.append(ScanTarget(path: darwinCache, recursive: false))
+            list.append(ScanTarget(
+                path: darwinCache,
+                recursive: false,
+                excludePatterns: MCConstants.darwinCacheExcludePatterns
+            ))
         }
         if let darwinTemp: URL = MCConstants.darwinUserTempDir {
-            list.append(ScanTarget(path: darwinTemp, recursive: false))
+            list.append(ScanTarget(
+                path: darwinTemp,
+                recursive: false,
+                excludePatterns: MCConstants.darwinTempExcludePatterns
+            ))
         }
         return list
     }
@@ -177,7 +185,8 @@ public struct IncompleteDownloadsCategory: JunkCategory {
                 path: FileManager.default.temporaryDirectory,
                 recursive: true,
                 maxDepth: 2,
-                minAge: 24 * 3600
+                minAge: 24 * 3600,
+                excludePatterns: MCConstants.darwinTempExcludePatterns
             ),
         ]
     }

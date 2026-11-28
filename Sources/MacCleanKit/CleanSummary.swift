@@ -10,14 +10,30 @@ public struct CleanSummary: Sendable, Equatable, Identifiable {
 
     public let freedBytes: UInt64
 
+    public let trashedCount: Int
+
+    public let permanentlyDeletedCount: Int
+
     public let errorMessages: [String]
 
     public var errorCount: Int { errorMessages.count }
+
+    public var completionLabel: String {
+        if trashedCount > 0 && permanentlyDeletedCount == 0 {
+            return "moved to Trash"
+        }
+        if permanentlyDeletedCount > 0 && trashedCount == 0 {
+            return "freed"
+        }
+        return "cleaned"
+    }
 
     public static func == (lhs: CleanSummary, rhs: CleanSummary) -> Bool {
         lhs.selectedCount == rhs.selectedCount
             && lhs.removedCount == rhs.removedCount
             && lhs.freedBytes == rhs.freedBytes
+            && lhs.trashedCount == rhs.trashedCount
+            && lhs.permanentlyDeletedCount == rhs.permanentlyDeletedCount
             && lhs.errorMessages == rhs.errorMessages
     }
 
@@ -31,11 +47,15 @@ public struct CleanSummary: Sendable, Equatable, Identifiable {
         selectedCount: Int,
         removedCount: Int,
         freedBytes: UInt64,
-        errorMessages: [String]
+        errorMessages: [String],
+        trashedCount: Int = 0,
+        permanentlyDeletedCount: Int = 0
     ) {
         self.selectedCount = selectedCount
         self.removedCount = removedCount
         self.freedBytes = freedBytes
+        self.trashedCount = trashedCount
+        self.permanentlyDeletedCount = permanentlyDeletedCount
         self.errorMessages = errorMessages
     }
 

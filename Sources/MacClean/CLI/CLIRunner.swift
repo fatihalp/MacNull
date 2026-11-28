@@ -2,12 +2,18 @@ import Foundation
 import MacCleanKit
 
 public enum CLIRunner {
+    private enum DeleteMode {
+        case smart
+        case permanent
+        case trash
+    }
+
     private struct CLIConfig {
         var command: String = "help"
         var mode: SmartScanMode = .deep
         var targetModule: String? = nil
         var isDryRun: Bool = false
-        var isPermanent: Bool = false
+        var deleteMode: DeleteMode = .smart
         var isVerbose: Bool = false
         var isJson: Bool = false
         var autoConfirm: Bool = false
@@ -63,7 +69,9 @@ public enum CLIRunner {
             case "--dry-run":
                 config.isDryRun = true
             case "--permanent":
-                config.isPermanent = true
+                config.deleteMode = .permanent
+            case "--trash":
+                config.deleteMode = .trash
             case "-v", "--verbose":
                 config.isVerbose = true
             case "--json":
@@ -96,7 +104,8 @@ public enum CLIRunner {
     --mode <safe|deep>   Scan depth mode (default: deep)
     --module <name>      Limit to a specific module (e.g. system_junk, trash_bins, project_junk, browser_cleanup)
     --dry-run            Simulate cleaning without actually deleting any files
-    --permanent          Delete permanently instead of moving to Trash
+    --permanent          Permanently delete all selected files instead of smart routing
+    --trash              Move all selected files to Trash (except items already in Trash)
     -y, --yes            Skip confirmation prompt before cleaning
     -v, --verbose        Display detailed file lists and categories
     --json               Output scan results formatted as JSON
@@ -334,10 +343,13 @@ public enum CLIRunner {
         if config.mode == .deep {
             print("\nWarning: \(SmartScanMode.deepCleanupWarning)")
         }
-        if config.isPermanent {
+        switch config.deleteMode {
+        case .permanent:
             print("Selected files will be permanently deleted.")
-        } else if config.mode == .deep {
-            print("Files already in the Trash will be permanently deleted.")
+        case .trash:
+            print("Selected files will move to the Trash. Files already in the Trash will be permanently deleted.")
+        case .smart:
+            print("Caches, logs, and temporary files will be permanently deleted. User files and recoverable items will move to the Trash.")
         }
 
         if !config.autoConfirm {
@@ -351,12 +363,33 @@ public enum CLIRunner {
 
         print("\n\u{001B}[1mCleaning files...\u{001B}[0m")
         let engine = CleaningEngine()
-        let mode: CleaningEngine.CleanMode = config.isPermanent ? .permanent : .trash
+        let result: CleaningEngine.CleanResult
 
-        let result = await engine.clean(items: allItems, mode: mode) { progress in
-            let pct = Int(progress.fraction * 100)
-            print("Progress: \(pct)% (\(progress.processedItems)/\(progress.totalItems) items processed)", terminator: "\r")
-            fflush(stdout)
+        switch config.deleteMode {
+        case .permanent:
+            result = await engine.clean(items: allItems, mode: .permanent) { progress in
+                let pct = Int(progress.fraction * 100)
+                print("Progress: \(pct)% (\(progress.processedItems)/\(progress.totalItems) items processed)", terminator: "\r")
+                fflush(stdout)
+            }
+        case .trash:
+            result = await engine.clean(items: allItems, mode: .trash) { progress in
+                let pct = Int(progress.fraction * 100)
+                print("Progress: \(pct)% (\(progress.processedItems)/\(progress.totalItems) items processed)", terminator: "\r")
+                fflush(stdout)
+            }
+        case .smart:
+            let eligibleCategories = categories.filter { $0.category != .universalBinaries }
+            let selectedSet = Set(allItems.map(\.url))
+            result = await CleanActions.executeUserClean(
+                results: eligibleCategories,
+                selectedItems: selectedSet,
+                engine: engine
+            ) { progress in
+                let pct = Int(progress.fraction * 100)
+                print("Progress: \(pct)% (\(progress.processedItems)/\(progress.totalItems) items processed)", terminator: "\r")
+                fflush(stdout)
+            }
         }
 
         print("\u{001B}[2K", terminator: "\r")

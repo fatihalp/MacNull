@@ -53,7 +53,7 @@ final class OnboardingController {
         }
     }
 
-    func moveSafeItemsToTrash() {
+    func cleanSafeItems() {
         step = .cleaning
         scan.runCleanup()
     }

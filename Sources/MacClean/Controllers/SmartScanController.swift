@@ -103,7 +103,7 @@ final class SmartScanController {
         }) {
             warnings.append("Selected universal binaries are modified in place.")
         }
-        warnings.append("Files selected for removal move to the Trash. Files already in the Trash are permanently deleted.")
+        warnings.append("Caches, logs, and temporary files are permanently deleted. User files and recoverable items move to the Trash.")
         return warnings.joined(separator: "\n\n")
     }
 
