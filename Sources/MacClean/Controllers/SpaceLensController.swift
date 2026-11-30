@@ -29,6 +29,20 @@ final class SpaceLensController {
         var id: String { rawValue }
     }
 
+    enum DeleteAction: Equatable {
+        case trash
+        case permanent
+    }
+
+    struct PendingDeletion: Equatable {
+        let node: FileNode
+        let action: DeleteAction
+
+        static func == (lhs: PendingDeletion, rhs: PendingDeletion) -> Bool {
+            lhs.node.url == rhs.node.url && lhs.action == rhs.action
+        }
+    }
+
     struct QuickLocation: Identifiable {
         let id: String
         let name: String
@@ -46,8 +60,16 @@ final class SpaceLensController {
         ]
     }
 
+    private struct CachedTree {
+        let rootPath: String
+        let tree: FileNode
+        var index: [String: FileNode]
+        let scannedAt: Date
+    }
+
     private(set) var scannedRoot: FileNode?
     private(set) var currentNode: FileNode?
+    private(set) var lastScannedAt: Date?
     private(set) var isScanning = false
     private(set) var itemsScanned = 0
     private(set) var bytesScanned: UInt64 = 0
@@ -72,7 +94,7 @@ final class SpaceLensController {
     }
     var hoveredNodeURL: URL?
     var selectedNodeURL: URL?
-    var pendingTrashNode: FileNode?
+    var pendingDeletion: PendingDeletion?
 
     private(set) var displayedChildren: [FileNode] = []
     private(set) var treemapNodes: [TreemapNode] = []
@@ -80,7 +102,10 @@ final class SpaceLensController {
     private(set) var layoutRevision: UInt64 = 0
 
     @ObservationIgnored private var scanTask: Task<Void, Never>?
-    @ObservationIgnored private var nodeIndex: [URL: FileNode] = [:]
+    @ObservationIgnored private var cacheLoadTask: Task<Void, Never>?
+    @ObservationIgnored private var cacheSaveTask: Task<Void, Never>?
+    @ObservationIgnored private var cachedRoots: [String: CachedTree] = [:]
+    @ObservationIgnored private var nodeIndex: [String: FileNode] = [:]
     @ObservationIgnored private var cachedTreemapSize: CGSize = .zero
     @ObservationIgnored private var cachedTreemapRevision: UInt64 = 0
     @ObservationIgnored private var cachedTreemapRects: [TreemapRect] = []
@@ -89,6 +114,7 @@ final class SpaceLensController {
 
     init(engine: CleaningEngine = CleaningEngine()) {
         self.engine = engine
+        loadPersistedCache()
     }
 
     var hasScannedData: Bool {
@@ -113,7 +139,8 @@ final class SpaceLensController {
 
     var shareOfRoot: Double? {
         guard let root = scannedRoot, let current = currentNode,
-              root.url != current.url, root.totalSize > 0 else {
+              Self.normalizedPath(root.url) != Self.normalizedPath(current.url),
+              root.totalSize > 0 else {
             return nil
         }
         return Double(current.totalSize) / Double(root.totalSize)
@@ -177,21 +204,47 @@ final class SpaceLensController {
     }
 
     var inspectedNode: FileNode? {
-        if let hovered = hoveredNodeURL, let node = nodeIndex[hovered] {
+        if let hovered = hoveredNodeURL, let node = nodeIndex[Self.normalizedPath(hovered)] {
             return node
         }
-        if let selected = selectedNodeURL, let node = nodeIndex[selected] {
+        if let selected = selectedNodeURL, let node = nodeIndex[Self.normalizedPath(selected)] {
             return node
         }
         return nil
     }
 
     func node(for url: URL) -> FileNode? {
-        nodeIndex[url]
+        nodeIndex[Self.normalizedPath(url)]
     }
 
     func startScan() {
+        if hasScannedData {
+            rescan()
+        } else {
+            openRoot(nav.root)
+        }
+    }
+
+    func rescan() {
         scan(root: nav.root)
+    }
+
+    func openRoot(_ root: URL) {
+        let targetPath = Self.normalizedPath(root)
+        if let cached = cachedRoots[targetPath] {
+            activateTree(cached.tree, index: cached.index, scannedAt: cached.scannedAt, root: root)
+            return
+        }
+        let sortedCaches = cachedRoots.values.sorted { $0.scannedAt > $1.scannedAt }
+        for cached in sortedCaches {
+            if let subtree = cached.index[targetPath], subtree.isDirectory {
+                var subIndex: [String: FileNode] = [:]
+                Self.indexNodes(subtree, into: &subIndex)
+                activateTree(subtree, index: subIndex, scannedAt: cached.scannedAt, root: subtree.url)
+                return
+            }
+        }
+        scan(root: root)
     }
 
     func scan(root: URL) {
@@ -214,13 +267,23 @@ final class SpaceLensController {
             }
             guard !Task.isCancelled else { return }
 
-            var index: [URL: FileNode] = [:]
+            let scannedAt = Date()
+            var index: [String: FileNode] = [:]
             Self.indexNodes(tree, into: &index)
+            let rootPath = Self.normalizedPath(root)
+            self.cachedRoots[rootPath] = CachedTree(
+                rootPath: rootPath,
+                tree: tree,
+                index: index,
+                scannedAt: scannedAt
+            )
             self.nodeIndex = index
             self.scannedRoot = tree
             self.currentNode = tree
+            self.lastScannedAt = scannedAt
             self.rebuildDisplayedCache()
             self.isScanning = false
+            self.persistCache()
         }
     }
 
@@ -238,7 +301,7 @@ final class SpaceLensController {
         panel.prompt = "Scan Folder"
         panel.message = "Choose a folder to analyze disk usage."
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        scan(root: url)
+        openRoot(url)
     }
 
     func drillInto(_ node: FileNode) {
@@ -251,7 +314,7 @@ final class SpaceLensController {
     }
 
     func drillInto(url: URL) {
-        guard let node = nodeIndex[url] else { return }
+        guard let node = nodeIndex[Self.normalizedPath(url)] else { return }
         drillInto(node)
     }
 
@@ -288,6 +351,10 @@ final class SpaceLensController {
         WorkspaceActions.revealInFinder(node.url)
     }
 
+    func revealURLInFinder(_ url: URL) {
+        WorkspaceActions.revealInFinder(url)
+    }
+
     func openItem(_ node: FileNode) {
         WorkspaceActions.open(node.url)
     }
@@ -297,17 +364,27 @@ final class SpaceLensController {
     }
 
     func copyPath(_ node: FileNode) {
-        WorkspaceActions.copyToClipboard(node.url.path(percentEncoded: false))
+        copyURLPath(node.url)
+    }
+
+    func copyURLPath(_ url: URL) {
+        WorkspaceActions.copyToClipboard(url.path(percentEncoded: false))
         statusMessage = "Copied path to clipboard"
     }
 
     func requestMoveToTrash(_ node: FileNode) {
-        pendingTrashNode = node
+        pendingDeletion = PendingDeletion(node: node, action: .trash)
     }
 
-    func confirmMoveToTrash() {
-        guard let node = pendingTrashNode, !isDeleting else { return }
-        pendingTrashNode = nil
+    func requestPermanentDelete(_ node: FileNode) {
+        pendingDeletion = PendingDeletion(node: node, action: .permanent)
+    }
+
+    func confirmDeletion() {
+        guard let pending = pendingDeletion, !isDeleting else { return }
+        let node = pending.node
+        let action = pending.action
+        pendingDeletion = nil
         isDeleting = true
         statusMessage = nil
 
@@ -322,31 +399,63 @@ final class SpaceLensController {
         )
 
         Task {
-            let result = await CleanActions.executeUserClean(
-                items: [fileItem],
-                selectedItems: [node.url],
-                engine: engine
-            )
+            let removed: Bool
+            let errorMessage: String?
+
+            switch action {
+            case .trash:
+                let result = await CleanActions.executeUserClean(
+                    items: [fileItem],
+                    selectedItems: [node.url],
+                    engine: engine
+                )
+                removed = result.removedURLs.contains(node.url)
+                errorMessage = result.errors.first?.error
+            case .permanent:
+                let result = await engine.clean(items: [fileItem], mode: .permanent)
+                removed = result.removedCount > 0 && result.errors.isEmpty
+                errorMessage = result.errors.first?.error
+            }
+
             isDeleting = false
 
-            if result.removedURLs.contains(node.url) {
-                scannedRoot?.removeChild(withURL: node.url)
-                removeSubtreeFromIndex(node)
+            if removed {
+                removeDeletedNodeFromAllCaches(node)
                 if hoveredNodeURL == node.url { hoveredNodeURL = nil }
                 if selectedNodeURL == node.url { selectedNodeURL = nil }
-                statusMessage = "Moved \(node.name) (\(node.formattedTotalSize)) to Trash"
+
+                let deletedPath = Self.normalizedPath(node.url)
+                let currentPath = Self.normalizedPath(nav.current)
+                if currentPath == deletedPath || currentPath.hasPrefix(deletedPath + "/") {
+                    let parent = node.url.deletingLastPathComponent()
+                    if nodeIndex[Self.normalizedPath(parent)] != nil {
+                        nav.navigate(to: parent)
+                    } else {
+                        nav.home()
+                    }
+                }
+
+                switch action {
+                case .trash:
+                    statusMessage = "Moved \(node.name) (\(node.formattedTotalSize)) to Trash"
+                case .permanent:
+                    statusMessage = "Deleted \(node.name) (\(node.formattedTotalSize)) permanently"
+                }
                 syncCurrentNode()
-            } else if let error = result.errors.first {
-                statusMessage = error.error
+                persistCache()
+            } else if let errorMessage {
+                statusMessage = errorMessage
             } else {
-                statusMessage = "Couldn't move \(node.name) to Trash"
+                statusMessage = action == .trash
+                    ? "Couldn't move \(node.name) to Trash"
+                    : "Couldn't delete \(node.name)"
             }
         }
     }
 
     func relativePath(for node: FileNode) -> String {
-        let rootPath = nav.root.path(percentEncoded: false)
-        let fullPath = node.url.path(percentEncoded: false)
+        let rootPath = Self.normalizedPath(nav.root)
+        let fullPath = Self.normalizedPath(node.url)
         if fullPath.hasPrefix(rootPath + "/") {
             return String(fullPath.dropFirst(rootPath.count + 1))
         }
@@ -358,23 +467,120 @@ final class SpaceLensController {
         return Double(node.totalSize) / Double(current.totalSize)
     }
 
+    private func activateTree(
+        _ tree: FileNode,
+        index: [String: FileNode],
+        scannedAt: Date,
+        root: URL
+    ) {
+        scanTask?.cancel()
+        isScanning = false
+        nav.reset(to: root)
+        nodeIndex = index
+        scannedRoot = tree
+        currentNode = tree
+        lastScannedAt = scannedAt
+        hoveredNodeURL = nil
+        selectedNodeURL = nil
+        searchQuery = ""
+        rebuildDisplayedCache()
+    }
+
     private func syncCurrentNode() {
         searchQuery = ""
         hoveredNodeURL = nil
         selectedNodeURL = nil
-        currentNode = nodeIndex[nav.current] ?? scannedRoot
+        currentNode = nodeIndex[Self.normalizedPath(nav.current)] ?? scannedRoot
         rebuildDisplayedCache()
     }
 
-    private func removeSubtreeFromIndex(_ node: FileNode) {
-        nodeIndex.removeValue(forKey: node.url)
-        for child in node.children {
-            removeSubtreeFromIndex(child)
+    private func removeDeletedNodeFromAllCaches(_ node: FileNode) {
+        let deletedPath = Self.normalizedPath(node.url)
+        scannedRoot?.removeChild(withURL: node.url)
+        removeSubtreeFromIndex(node, in: &nodeIndex)
+
+        for (rootPath, var cached) in cachedRoots {
+            if rootPath == deletedPath || rootPath.hasPrefix(deletedPath + "/") {
+                cachedRoots.removeValue(forKey: rootPath)
+                continue
+            }
+            if let existing = cached.index[deletedPath] {
+                cached.tree.removeChild(withURL: existing.url)
+                removeSubtreeFromIndex(existing, in: &cached.index)
+                cachedRoots[rootPath] = cached
+            }
         }
     }
 
-    private static func indexNodes(_ node: FileNode, into index: inout [URL: FileNode]) {
-        index[node.url] = node
+    private func removeSubtreeFromIndex(_ node: FileNode, in index: inout [String: FileNode]) {
+        index.removeValue(forKey: Self.normalizedPath(node.url))
+        for child in node.children {
+            removeSubtreeFromIndex(child, in: &index)
+        }
+    }
+
+    private func loadPersistedCache() {
+        cacheLoadTask = Task.detached(priority: .utility) {
+            let entries = SpaceLensCacheStore.load()
+            guard !entries.isEmpty else { return }
+            var loaded: [(String, FileNode, [String: FileNode], Date)] = []
+            for entry in entries {
+                var index: [String: FileNode] = [:]
+                Self.indexNodes(entry.tree, into: &index)
+                loaded.append((entry.rootPath, entry.tree, index, entry.scannedAt))
+            }
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                for (rootPath, tree, index, scannedAt) in loaded {
+                    if self.cachedRoots[rootPath] == nil {
+                        self.cachedRoots[rootPath] = CachedTree(
+                            rootPath: rootPath,
+                            tree: tree,
+                            index: index,
+                            scannedAt: scannedAt
+                        )
+                    }
+                }
+                if self.currentNode == nil && !self.isScanning {
+                    let homePath = Self.normalizedPath(MCConstants.home)
+                    if let homeCache = self.cachedRoots[homePath] {
+                        self.activateTree(
+                            homeCache.tree,
+                            index: homeCache.index,
+                            scannedAt: homeCache.scannedAt,
+                            root: MCConstants.home
+                        )
+                    } else if let latest = self.cachedRoots.values.max(by: { $0.scannedAt < $1.scannedAt }) {
+                        self.activateTree(
+                            latest.tree,
+                            index: latest.index,
+                            scannedAt: latest.scannedAt,
+                            root: latest.tree.url
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private func persistCache() {
+        let entries = cachedRoots.values.map {
+            SpaceLensCacheEntry(rootPath: $0.rootPath, scannedAt: $0.scannedAt, tree: $0.tree)
+        }
+        cacheSaveTask?.cancel()
+        cacheSaveTask = Task.detached(priority: .utility) {
+            SpaceLensCacheStore.save(entries)
+        }
+    }
+
+    private nonisolated static func normalizedPath(_ url: URL) -> String {
+        var path = url.standardizedFileURL.path(percentEncoded: false)
+        while path.count > 1 && path.hasSuffix("/") { path.removeLast() }
+        return path
+    }
+
+    private nonisolated static func indexNodes(_ node: FileNode, into index: inout [String: FileNode]) {
+        index[normalizedPath(node.url)] = node
         for child in node.children {
             indexNodes(child, into: &index)
         }

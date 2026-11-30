@@ -32,23 +32,38 @@ struct SpaceLensView: View {
             canScan: !controller.isScanning
         )
         .alert(
-            "Move \"\(controller.pendingTrashNode?.name ?? "")\" to Trash?",
+            deletionAlertTitle,
             isPresented: Binding(
-                get: { controller.pendingTrashNode != nil },
-                set: { if !$0 { controller.pendingTrashNode = nil } }
+                get: { controller.pendingDeletion != nil },
+                set: { if !$0 { controller.pendingDeletion = nil } }
             )
         ) {
             Button("Cancel", role: .cancel) {
-                controller.pendingTrashNode = nil
+                controller.pendingDeletion = nil
             }
-            Button("Move to Trash", role: .destructive) {
-                controller.confirmMoveToTrash()
+            Button(
+                controller.pendingDeletion?.action == .permanent ? "Delete Permanently" : "Move to Trash",
+                role: .destructive
+            ) {
+                controller.confirmDeletion()
             }
         } message: {
-            if let node = controller.pendingTrashNode {
-                Text("This will move \(node.name) (\(node.formattedTotalSize)) to the Trash. You can restore it from the Trash if needed.")
+            if let pending = controller.pendingDeletion {
+                if pending.action == .permanent {
+                    Text("This will permanently delete \(pending.node.name) (\(pending.node.formattedTotalSize)). This action cannot be undone.")
+                } else {
+                    Text("This will move \(pending.node.name) (\(pending.node.formattedTotalSize)) to the Trash. You can restore it from the Trash if needed.")
+                }
             }
         }
+    }
+
+    private var deletionAlertTitle: String {
+        guard let pending = controller.pendingDeletion else { return "" }
+        if pending.action == .permanent {
+            return "Permanently delete \"\(pending.node.name)\"?"
+        }
+        return "Move \"\(pending.node.name)\" to Trash?"
     }
 
     private func topToolbar(controller: SpaceLensController) -> some View {
@@ -83,6 +98,13 @@ struct SpaceLensView: View {
                                 .font(.system(size: 12))
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
+                        }
+                        if let scannedAt = controller.lastScannedAt {
+                            Text("-")
+                                .foregroundStyle(.secondary)
+                            Text("Cached \(scannedAt, style: .relative) ago")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.tertiary)
                         }
                     }
                 } else {
@@ -151,7 +173,7 @@ struct SpaceLensView: View {
         Menu {
             ForEach(SpaceLensController.quickLocations) { location in
                 Button {
-                    controller.scan(root: location.url)
+                    controller.openRoot(location.url)
                 } label: {
                     Label(location.name, systemImage: location.icon)
                 }
@@ -231,6 +253,23 @@ struct SpaceLensView: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .contextMenu {
+                            Button("Reveal in Finder") {
+                                controller.revealURLInFinder(url)
+                            }
+                            Button("Copy Path") {
+                                controller.copyURLPath(url)
+                            }
+                            if index > 0, let breadcrumbNode = controller.node(for: url) {
+                                Divider()
+                                Button("Move to Trash", role: .destructive) {
+                                    controller.requestMoveToTrash(breadcrumbNode)
+                                }
+                                Button("Delete Permanently...", role: .destructive) {
+                                    controller.requestPermanentDelete(breadcrumbNode)
+                                }
+                            }
+                        }
 
                         if !isLast {
                             Image(systemName: "chevron.right")
@@ -453,19 +492,19 @@ struct SpaceLensView: View {
             }
         }
         .onTapGesture(count: 2) {
-            if node.isDirectory {
-                controller.drillInto(node)
-            } else {
+            if !node.isDirectory {
                 controller.quickLook(node)
             }
         }
-        .onTapGesture(count: 1) {
-            if node.isDirectory {
-                controller.drillInto(node)
-            } else {
-                controller.selectedNodeURL = node.url
+        .simultaneousGesture(
+            TapGesture(count: 1).onEnded {
+                if node.isDirectory {
+                    controller.drillInto(node)
+                } else {
+                    controller.selectedNodeURL = node.url
+                }
             }
-        }
+        )
         .contextMenu {
             if node.isDirectory {
                 Button("Open Folder") {
@@ -488,6 +527,9 @@ struct SpaceLensView: View {
             Divider()
             Button("Move to Trash", role: .destructive) {
                 controller.requestMoveToTrash(node)
+            }
+            Button("Delete Permanently...", role: .destructive) {
+                controller.requestPermanentDelete(node)
             }
         }
     }
@@ -697,7 +739,7 @@ struct SpaceLensView: View {
 
             HStack(spacing: 10) {
                 Button {
-                    controller.scan(root: MCConstants.home)
+                    controller.openRoot(MCConstants.home)
                 } label: {
                     Label("Scan Home Folder", systemImage: "house.fill")
                         .padding(.horizontal, 6)
@@ -722,7 +764,7 @@ struct SpaceLensView: View {
                 HStack(spacing: 8) {
                     ForEach(SpaceLensController.quickLocations.dropFirst()) { location in
                         Button {
-                            controller.scan(root: location.url)
+                            controller.openRoot(location.url)
                         } label: {
                             Label(location.name, systemImage: location.icon)
                                 .font(.system(size: 12, weight: .medium))

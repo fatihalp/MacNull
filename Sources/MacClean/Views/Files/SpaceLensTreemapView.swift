@@ -116,19 +116,19 @@ struct SpaceLensTreemapView: View {
                 }
             }
             .onTapGesture(count: 2) {
-                if item.node.isDirectory {
-                    controller.drillInto(url: item.node.url)
-                } else if let fileNode = controller.node(for: item.node.url) {
+                if !item.node.isDirectory, let fileNode = controller.node(for: item.node.url) {
                     controller.quickLook(fileNode)
                 }
             }
-            .onTapGesture(count: 1) {
-                if item.node.isDirectory {
-                    controller.drillInto(url: item.node.url)
-                } else {
-                    controller.selectedNodeURL = item.node.url
+            .simultaneousGesture(
+                TapGesture(count: 1).onEnded {
+                    if item.node.isDirectory {
+                        controller.drillInto(url: item.node.url)
+                    } else {
+                        controller.selectedNodeURL = item.node.url
+                    }
                 }
-            }
+            )
             .contextMenu {
                 if let fileNode = controller.node(for: item.node.url) {
                     tileContextMenu(for: fileNode)
@@ -212,6 +212,9 @@ struct SpaceLensTreemapView: View {
         Divider()
         Button("Move to Trash", role: .destructive) {
             controller.requestMoveToTrash(node)
+        }
+        Button("Delete Permanently...", role: .destructive) {
+            controller.requestPermanentDelete(node)
         }
     }
 }

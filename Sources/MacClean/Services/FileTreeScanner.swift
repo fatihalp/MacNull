@@ -108,6 +108,11 @@ public actor FileTreeScanner {
         .isDirectoryKey, .isSymbolicLinkKey, .isPackageKey,
         .nameKey, .fileAllocatedSizeKey, .fileSizeKey, .linkCountKey,
     ]
+    private static let fastKeySet: Set<URLResourceKey> = Set(fastKeys)
+    private static let flatKeys: [URLResourceKey] = [
+        .fileAllocatedSizeKey, .fileSizeKey, .isRegularFileKey, .linkCountKey,
+    ]
+    private static let flatKeySet: Set<URLResourceKey> = Set(flatKeys)
 
     private static let maxTreeDepth = 16
 
@@ -118,7 +123,7 @@ public actor FileTreeScanner {
     ) -> FileNode? {
         if Task.isCancelled { return nil }
 
-        let values = try? url.resourceValues(forKeys: Set(fastKeys))
+        let values = try? url.resourceValues(forKeys: fastKeySet)
         let isSymlink = values?.isSymbolicLink ?? false
         let isDir = (values?.isDirectory ?? false) && !isSymlink
         let isPackage = values?.isPackage ?? false
@@ -174,7 +179,7 @@ public actor FileTreeScanner {
 
         for entry in entries {
             if Task.isCancelled { break }
-            let entryValues = try? entry.resourceValues(forKeys: Set(fastKeys))
+            let entryValues = try? entry.resourceValues(forKeys: fastKeySet)
             let entryIsSymlink = entryValues?.isSymbolicLink ?? false
             let entryIsDir = (entryValues?.isDirectory ?? false) && !entryIsSymlink
 
@@ -218,10 +223,9 @@ public actor FileTreeScanner {
         at url: URL,
         progress: TreeScanProgress
     ) -> (bytes: UInt64, count: Int) {
-        let keys: [URLResourceKey] = [.fileAllocatedSizeKey, .fileSizeKey, .isRegularFileKey, .linkCountKey]
         guard let enumerator = FileManager.default.enumerator(
             at: url,
-            includingPropertiesForKeys: keys,
+            includingPropertiesForKeys: flatKeys,
             options: []
         ) else {
             return (0, 0)
@@ -235,7 +239,7 @@ public actor FileTreeScanner {
 
         for case let fileURL as URL in enumerator {
             if Task.isCancelled { break }
-            guard let values = try? fileURL.resourceValues(forKeys: Set(keys)),
+            guard let values = try? fileURL.resourceValues(forKeys: flatKeySet),
                   values.isRegularFile == true,
                   hardLinks.shouldCount(fileURL, linkCount: values.linkCount) else {
                 continue
