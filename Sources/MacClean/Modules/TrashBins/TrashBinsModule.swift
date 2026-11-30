@@ -3,7 +3,7 @@ import MacCleanKit
 
 public struct TrashBinsModule: ScanModule {
     public let id = "trash_bins"
-    public var name: String { "Trash Bins" }
+    public let name = "Trash Bins"
     public let category = ModuleCategory.cleanup
 
     private let scanner = TargetedScanner()
@@ -46,8 +46,7 @@ public struct TrashBinsModule: ScanModule {
 
     private static func targets() -> [ScanTarget] {
         var targets: [ScanTarget] = [
-
-            ScanTarget(path: MCConstants.userTrash, recursive: true),
+            ScanTarget(path: MCConstants.userTrash, recursive: false),
         ]
 
         if let volumes = FileManager.default.mountedVolumeURLs(
@@ -57,7 +56,7 @@ public struct TrashBinsModule: ScanModule {
             for volume in volumes {
                 let trashURL = SafetyGuard.volumeTrash(on: volume)
                 if FileManager.default.fileExists(atPath: trashURL.path(percentEncoded: false)) {
-                    targets.append(ScanTarget(path: trashURL, recursive: true))
+                    targets.append(ScanTarget(path: trashURL, recursive: false))
                 }
             }
         }

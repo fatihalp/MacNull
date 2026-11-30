@@ -34,15 +34,15 @@ struct ContentView: View {
                     .background(Color(nsColor: .windowBackgroundColor))
             } else if let activeItem = appState.selectedSidebarItem {
                 VStack(spacing: 0) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Spacing.small) {
                         Button {
                             appState.selectCategory(state.selectedCategory)
                         } label: {
-                            HStack(spacing: 4) {
+                            HStack(spacing: Spacing.xSmall) {
                                 Image(systemName: "chevron.left")
-                                    .font(.system(size: 11, weight: .semibold))
+                                    .font(.subheadline.weight(.semibold))
                                 Text(state.selectedCategory.title)
-                                    .font(.system(size: 12.5, weight: .medium))
+                                    .font(.callout.weight(.medium))
                             }
                         }
                         .buttonStyle(.plain)
@@ -50,10 +50,10 @@ struct ContentView: View {
 
                         Text("/")
                             .foregroundStyle(.tertiary)
-                            .font(.system(size: 11))
+                            .font(.subheadline)
 
                         Text(activeItem.title)
-                            .font(.system(size: 12.5, weight: .semibold))
+                            .font(.callout.weight(.semibold))
                             .foregroundStyle(.primary)
 
                         Spacer()
@@ -67,29 +67,29 @@ struct ContentView: View {
                                 }
                             }
                         } label: {
-                            HStack(spacing: 4) {
+                            HStack(spacing: Spacing.xSmall) {
                                 Text("Switch")
-                                    .font(.system(size: 11.5))
+                                    .font(.subheadline)
                                 Image(systemName: "chevron.up.chevron.down")
-                                    .font(.system(size: 9))
+                                    .font(.caption)
                             }
                             .foregroundStyle(.secondary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
+                            .padding(.horizontal, Spacing.small)
+                            .padding(.vertical, Spacing.xSmall)
                             .background(Color(nsColor: .controlBackgroundColor))
-                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous))
                         }
                         .menuStyle(.borderlessButton)
                         .fixedSize()
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.top, 12)
-                    .padding(.bottom, 8)
+                    .padding(.horizontal, Spacing.xxLarge)
+                    .padding(.top, Spacing.medium)
+                    .padding(.bottom, Spacing.small)
 
                     Divider()
 
                     ZStack {
-                        Color.white
+                        Surface.content
                             .ignoresSafeArea()
 
                         ForEach(SidebarItem.allCases, id: \.self) { item in
@@ -106,7 +106,7 @@ struct ContentView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .background(Color.white)
+                .background(Surface.content)
             } else {
                 CategoryHubView(category: state.selectedCategory)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

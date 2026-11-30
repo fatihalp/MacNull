@@ -3,7 +3,7 @@ import MacCleanKit
 
 public struct BrowserCleanupModule: ScanModule {
     public let id = "browser_cleanup"
-    public var name: String { "Browser Caches" }
+    public let name = "Browser Caches"
     public let category = ModuleCategory.cleanup
     public let includedInSmartScan = true
 

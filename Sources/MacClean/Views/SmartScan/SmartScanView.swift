@@ -52,41 +52,41 @@ struct SmartScanView: View {
         let isPreparing = progress >= 1.0 || phase == "Preparing results..."
 
         return ScrollView {
-            VStack(spacing: 18) {
+            VStack(spacing: Spacing.xLarge) {
 
-                VStack(spacing: 8) {
-                    HStack(spacing: 6) {
+                VStack(spacing: Spacing.small) {
+                    HStack(spacing: Spacing.small) {
                         Image(systemName: controller.scanMode.icon)
                         Text(controller.scanMode.title)
                     }
-                    .font(.system(size: 11.5, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(controller.scanMode == .deep ? Color(nsColor: .systemOrange) : Color(nsColor: .systemIndigo))
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, Spacing.medium)
                     .padding(.vertical, 3.5)
                     .background((controller.scanMode == .deep ? Color(nsColor: .systemOrange) : Color(nsColor: .systemIndigo)).opacity(0.12))
                     .clipShape(Capsule())
 
                     Text(isPreparing ? "Preparing Review..." : "Scanning your Mac...")
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .font(.system(.title, design: .rounded).weight(.bold))
                         .foregroundStyle(.primary)
 
                     if isPreparing {
-                        HStack(spacing: 6) {
+                        HStack(spacing: Spacing.small) {
                             ProgressView().controlSize(.mini)
                             Text("Analyzing findings for \(filesFound.formatted()) items...")
-                                .font(.system(size: 12.5))
+                                .font(.callout)
                                 .foregroundStyle(.secondary)
                         }
                     } else {
-                        HStack(spacing: 6) {
+                        HStack(spacing: Spacing.small) {
                             let cleanPhase = phase.replacingOccurrences(of: "...", with: "")
                             Text(cleanPhase.isEmpty ? "Checking system files..." : "\("Scanning") \(cleanPhase)...")
-                                .font(.system(size: 12.5))
+                                .font(.callout)
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
-                .padding(.top, 4)
+                .padding(.top, Spacing.xSmall)
 
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
@@ -110,7 +110,7 @@ struct SmartScanView: View {
                 }
                 .frame(height: 8)
 
-                HStack(spacing: 12) {
+                HStack(spacing: Spacing.medium) {
                     statCard(
                         title: "Progress",
                         value: isPreparing ? "100%" : "\(Int(progress * 100))%",
@@ -136,19 +136,19 @@ struct SmartScanView: View {
                 VStack(spacing: 0) {
                     HStack {
                         Label("Scan Areas", systemImage: "checklist")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.callout.weight(.semibold))
                             .foregroundStyle(.secondary)
                         Spacer()
                         Text("\(controller.completedModules.count) / \(activeModules.count)")
-                            .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                            .font(.system(.subheadline, design: .rounded).weight(.medium))
                             .foregroundStyle(.secondary)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                    .padding(.horizontal, Spacing.large)
+                    .padding(.vertical, Spacing.medium)
 
                     Divider()
 
-                    VStack(spacing: 1) {
+                    VStack(spacing: Spacing.hairline) {
                         ForEach(Array(activeModules.enumerated()), id: \.offset) { index, module in
                             moduleRow(module: module, currentPhase: phase)
                             if index < activeModules.count - 1 {
@@ -157,12 +157,12 @@ struct SmartScanView: View {
                             }
                         }
                     }
-                    .padding(.vertical, 6)
+                    .padding(.vertical, Spacing.small)
                 }
                 .background(Color(nsColor: .controlBackgroundColor))
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous)
                         .strokeBorder(Color(nsColor: .separatorColor).opacity(0.25), lineWidth: 0.5)
                 )
                 .shadow(color: Color.black.opacity(0.02), radius: 6, x: 0, y: 2)
@@ -171,72 +171,72 @@ struct SmartScanView: View {
                     Button(role: .cancel) {
                         controller.cancelScan()
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: Spacing.small) {
                             Image(systemName: "xmark.circle.fill")
-                                .font(.system(size: 12))
+                                .font(.callout)
                             Text("Stop Scan")
-                                .font(.system(size: 13, weight: .medium))
+                                .font(.body.weight(.medium))
                         }
                         .frame(minWidth: 130, minHeight: 32)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.regular)
                     .keyboardShortcut(.cancelAction)
-                    .padding(.top, 4)
+                    .padding(.top, Spacing.xSmall)
                 } else {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Spacing.small) {
                         ProgressView().controlSize(.small)
                         Text("Loading review...")
-                            .font(.system(size: 12.5, weight: .medium))
+                            .font(.callout.weight(.medium))
                             .foregroundStyle(.secondary)
                     }
                     .frame(height: 32)
-                    .padding(.top, 4)
+                    .padding(.top, Spacing.xSmall)
                 }
             }
             .frame(maxWidth: 720)
-            .padding(.horizontal, 28)
-            .padding(.top, 16)
-            .padding(.bottom, 28)
+            .padding(.horizontal, Spacing.section)
+            .padding(.top, Spacing.large)
+            .padding(.bottom, Spacing.section)
             .frame(maxWidth: .infinity)
         }
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
     private func statCard(title: String, value: String, icon: String, color: Color) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Spacing.medium) {
             ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                     .fill(color.opacity(0.12))
                     .frame(width: 32, height: 32)
                 Image(systemName: icon)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(color)
             }
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
                 Text(value)
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(.system(.title2, design: .rounded).weight(.bold))
                     .foregroundStyle(.primary)
                     .contentTransition(.numericText())
                     .animation(.smooth(duration: 0.2), value: value)
                     .lineLimit(1)
 
                 Text(title)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
 
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, Spacing.large)
+        .padding(.vertical, Spacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(nsColor: .controlBackgroundColor))
-        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
+            RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                 .strokeBorder(Color(nsColor: .separatorColor).opacity(0.2), lineWidth: 0.5)
         )
     }
@@ -246,25 +246,25 @@ struct SmartScanView: View {
         let isActive = (controller.currentModuleName == module.name || currentPhase == module.name || currentPhase.hasPrefix(module.name)) && !completed
         let completedInfo = controller.completedModules.first { $0.name == module.name }
 
-        return HStack(spacing: 12) {
+        return HStack(spacing: Spacing.medium) {
             ZStack {
                 if isActive {
                     ProgressView()
                         .controlSize(.small)
                 } else if completed {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 16))
+                        .font(.title2)
                         .foregroundStyle(Color(nsColor: .systemGreen))
                 } else {
                     Image(systemName: "circle")
-                        .font(.system(size: 16))
+                        .font(.title2)
                         .foregroundStyle(Color.secondary.opacity(0.25))
                 }
             }
             .frame(width: 20)
 
             Image(systemName: module.icon)
-                .font(.system(size: 14))
+                .font(.title3)
                 .foregroundStyle(isActive ? Color.primary : Color.secondary.opacity(completed ? 0.8 : 0.4))
                 .frame(width: 20)
 
@@ -275,34 +275,34 @@ struct SmartScanView: View {
             Spacer()
 
             if let info = completedInfo, info.fileCount > 0 {
-                HStack(spacing: 6) {
+                HStack(spacing: Spacing.small) {
                     Text("\(info.fileCount) items")
-                        .font(.system(size: 11.5))
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Text(FileSizeFormatter.format(info.size))
-                        .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
                         .foregroundStyle(.primary)
                 }
             } else if completedInfo != nil {
                 Text("Clean")
-                    .font(.system(size: 11.5, weight: .medium))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(Color(nsColor: .systemGreen))
             } else if isActive {
                 Text("Scanning...")
-                    .font(.system(size: 11.5, weight: .medium))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(Color(nsColor: .systemBlue))
             }
 
             Text(module.group)
-                .font(.system(size: 9.5, weight: .medium))
+                .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 7)
+                .padding(.horizontal, Spacing.small)
                 .padding(.vertical, 2.5)
                 .background(Color.primary.opacity(0.06))
                 .clipShape(Capsule())
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.horizontal, Spacing.large)
+        .padding(.vertical, Spacing.small)
         .background(isActive ? Color.accentColor.opacity(0.08) : Color.clear)
     }
 
@@ -337,17 +337,17 @@ struct SmartScanView: View {
     private func resultsSummary(totalSize: UInt64) -> some View {
         let selectedCount = controller.review?.selectedCount ?? 0
         let selectedSize = controller.review?.selectedSize ?? 0
-        return VStack(spacing: 16) {
+        return VStack(spacing: Spacing.large) {
 
-            HStack(spacing: 12) {
+            HStack(spacing: Spacing.medium) {
                 Button {
                     controller.resetScan()
                 } label: {
-                    HStack(spacing: 5) {
+                    HStack(spacing: Spacing.xSmall) {
                         Image(systemName: "chevron.left")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                         Text("Dashboard")
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.body.weight(.medium))
                     }
                 }
                 .buttonStyle(.plain)
@@ -359,25 +359,25 @@ struct SmartScanView: View {
                 Button {
                     controller.startScan()
                 } label: {
-                    HStack(spacing: 5) {
+                    HStack(spacing: Spacing.xSmall) {
                         Image(systemName: "arrow.clockwise")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                         Text("Rescan")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.callout.weight(.medium))
                     }
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .help("Run scan again")
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 14)
+            .padding(.horizontal, Spacing.xxLarge)
+            .padding(.top, Spacing.large)
 
             SizeDisplay(size: totalSize, label: "of junk found")
                 .foregroundStyle(.primary)
-                .padding(.top, 4)
+                .padding(.top, Spacing.xSmall)
 
-            HStack(spacing: 6) {
+            HStack(spacing: Spacing.small) {
                 Image(systemName: controller.scanMode.icon)
                     .foregroundStyle(controller.scanMode == .deep ? Color(nsColor: .systemOrange) : Color(nsColor: .systemIndigo))
                 Text(
@@ -385,15 +385,15 @@ struct SmartScanView: View {
                     ? "Deep Clean Active - Project build outputs & developer caches auto-selected for maximum space recovery."
                     : "Safe Clean Active - Only safe system caches selected. Code & project builds preserved."
                 )
-                .font(.system(size: 11.5, weight: .medium))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
+            .padding(.horizontal, Spacing.medium)
+            .padding(.vertical, Spacing.xSmall)
             .background((controller.scanMode == .deep ? Color(nsColor: .systemOrange) : Color(nsColor: .systemIndigo)).opacity(0.1))
             .clipShape(Capsule())
 
-            HStack(spacing: 24) {
+            HStack(spacing: Spacing.xxLarge) {
                 if case .results(let cleanup, _, _, _, _) = controller.scanState {
                     resultPill(icon: "trash.circle.fill", label: "Cleanup", value: FileSizeFormatter.format(cleanup))
                 }
@@ -403,7 +403,7 @@ struct SmartScanView: View {
             }
 
             if let review = controller.review {
-                HStack(spacing: 8) {
+                HStack(spacing: Spacing.small) {
                     Button("Select All") {
                         review.applyToAll(.all)
                     }
@@ -425,30 +425,30 @@ struct SmartScanView: View {
 
                 ScrollView {
                     LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 200, maximum: 250), spacing: 14)],
-                        spacing: 14
+                        columns: [GridItem(.adaptive(minimum: 200, maximum: 250), spacing: Spacing.large)],
+                        spacing: Spacing.large
                     ) {
                         ForEach(review.data.sections) { section in
                             sectionCard(section, selection: review)
                         }
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 4)
+                    .padding(.horizontal, Spacing.xxLarge)
+                    .padding(.vertical, Spacing.xSmall)
                 }
                 .frame(maxWidth: 820, maxHeight: .infinity)
             } else {
                 Spacer()
             }
 
-            HStack(spacing: 12) {
+            HStack(spacing: Spacing.medium) {
                 Button {
                     controller.resetScan()
                 } label: {
-                    HStack(spacing: 5) {
+                    HStack(spacing: Spacing.xSmall) {
                         Image(systemName: "house.fill")
-                            .font(.system(size: 11.5))
+                            .font(.subheadline)
                         Text("Dashboard")
-                            .font(.system(size: 12.5, weight: .medium))
+                            .font(.callout.weight(.medium))
                     }
                 }
                 .buttonStyle(.bordered)
@@ -458,11 +458,11 @@ struct SmartScanView: View {
                 Button {
                     controller.startScan()
                 } label: {
-                    HStack(spacing: 5) {
+                    HStack(spacing: Spacing.xSmall) {
                         Image(systemName: "arrow.clockwise")
-                            .font(.system(size: 11.5, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                         Text("Rescan")
-                            .font(.system(size: 12.5, weight: .medium))
+                            .font(.callout.weight(.medium))
                     }
                 }
                 .buttonStyle(.bordered)
@@ -472,7 +472,7 @@ struct SmartScanView: View {
                 Spacer()
 
                 Text("\(selectedCount.formatted()) \(selectedCount == 1 ? "item selected" : "items selected") - \(FileSizeFormatter.format(selectedSize))")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
                     .foregroundStyle(.secondary)
 
                 Spacer()
@@ -495,21 +495,21 @@ struct SmartScanView: View {
                 .controlSize(.large)
                 .disabled(selectedCount == 0)
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 24)
+            .padding(.horizontal, Spacing.xxLarge)
+            .padding(.bottom, Spacing.xxLarge)
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, Spacing.xLarge)
     }
 
     private func sectionCard(_ section: ReviewSection, selection: ReviewSelection) -> some View {
         let selected = selection.selectedSize(ofSection: section)
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: Spacing.small) {
             HStack {
                 ReviewCheckbox(state: selection.state(ofSection: section)) {
                     selection.toggleSection(section)
                 }
                 Image(systemName: ReviewSectionInfo.icon(for: section.id))
-                    .font(.system(size: 18))
+                    .font(.title2)
                     .foregroundStyle(Color(nsColor: .systemBlue))
                 Spacer()
                 Button {
@@ -517,7 +517,7 @@ struct SmartScanView: View {
                     controller.showingReview = true
                 } label: {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
@@ -526,16 +526,16 @@ struct SmartScanView: View {
                 controller.reviewSectionID = section.id
                 controller.showingReview = true
             } label: {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Spacing.xSmall) {
                     Text(section.name)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                     Text(FileSizeFormatter.format(section.size))
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .font(.system(.title, design: .rounded).weight(.bold))
                         .foregroundStyle(.primary)
                     Text("\(FileSizeFormatter.format(selected)) selected")
-                        .font(.system(size: 11))
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -543,27 +543,27 @@ struct SmartScanView: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(14)
+        .padding(Spacing.large)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(white: 0.975), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Surface.subtle, in: RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                 .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
         )
         .help("Review Details")
     }
 
     private var emptyView: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: Spacing.xLarge) {
             Spacer()
             Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 52))
+                .font(.system(size: SymbolSize.hero))
                 .foregroundStyle(.primary.opacity(0.9))
             Text("Your Mac is clean!")
-                .font(.system(size: 22, weight: .bold))
+                .font(.title.weight(.bold))
                 .foregroundStyle(.primary)
             Text("No junk, threats, or performance issues found")
-                .font(.system(size: 14))
+                .font(.title3)
                 .foregroundStyle(.primary.opacity(0.6))
             Button("Done") { controller.resetScan() }
                 .buttonStyle(.bordered)
@@ -574,7 +574,7 @@ struct SmartScanView: View {
     }
 
     private func cleaningView(progress: Double) -> some View {
-        VStack(spacing: 20) {
+        VStack(spacing: Spacing.xLarge) {
             Spacer()
             ScanProgressRing(progress: progress, phase: "Cleaning your Mac...", theme: .smartScan)
 
@@ -591,49 +591,49 @@ struct SmartScanView: View {
     }
 
     private func doneContent(freedSize: UInt64, breakdown: [SmartScanCleanup.RecentlyCleanedRow], issueCount: Int) -> some View {
-        VStack(spacing: 20) {
+        VStack(spacing: Spacing.xLarge) {
             Spacer()
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 52))
+                .font(.system(size: SymbolSize.hero))
                 .foregroundStyle(.primary)
             Text("Cleanup Complete")
-                .font(.system(size: 22, weight: .bold))
+                .font(.title.weight(.bold))
                 .foregroundStyle(.primary)
             SizeDisplay(size: freedSize, label: "cleaned")
                 .foregroundStyle(.primary)
 
             if !breakdown.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Spacing.small) {
                     Text("Recently cleaned")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.callout.weight(.semibold))
                         .foregroundStyle(.primary.opacity(0.55))
                         .textCase(.uppercase)
                     ForEach(breakdown, id: \.moduleID) { row in
-                        HStack(spacing: 10) {
+                        HStack(spacing: Spacing.medium) {
                             Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 14))
+                                .font(.title3)
                                 .foregroundStyle(.green)
                             Text(row.moduleName)
-                                .font(.system(size: 14, weight: .medium))
+                                .font(.title3.weight(.medium))
                                 .foregroundStyle(.primary)
                                 .lineLimit(1)
                             Spacer(minLength: 8)
                             Text(recentlyCleanedDetail(row))
-                                .font(.system(size: 13, design: .monospaced))
+                                .font(.system(.body, design: .monospaced))
                                 .foregroundStyle(.primary.opacity(0.7))
                                 .multilineTextAlignment(.trailing)
                         }
                     }
                 }
-                .padding(16)
+                .padding(Spacing.large)
                 .frame(maxWidth: 420)
                 .background(.primary.opacity(0.06))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .clipShape(RoundedRectangle(cornerRadius: CornerRadius.large))
             }
 
             if issueCount > 0 {
                 Label("Cleanup reported \(issueCount) issue(s). Protected and unavailable files may have been skipped.", systemImage: "exclamationmark.triangle")
-                    .font(.system(size: 13))
+                    .font(.body)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 420)
             }
@@ -644,7 +644,7 @@ struct SmartScanView: View {
                 .controlSize(.large)
             Spacer()
         }
-        .padding(.horizontal, 40)
+        .padding(.horizontal, Spacing.page)
     }
 
     private func recentlyCleanedDetail(_ row: SmartScanCleanup.RecentlyCleanedRow) -> String {
@@ -656,18 +656,18 @@ struct SmartScanView: View {
     }
 
     private func resultPill(icon: String, label: String, value: String) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: Spacing.small) {
             Image(systemName: icon)
-                .font(.system(size: 22))
+                .font(.title)
             Text(label)
-                .font(.system(size: 11, weight: .medium))
+                .font(.subheadline.weight(.medium))
                 .opacity(0.7)
             Text(value)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.body.weight(.semibold))
         }
         .foregroundStyle(.primary)
         .frame(width: 110, height: 90)
         .background(.primary.opacity(0.1))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.large))
     }
 }

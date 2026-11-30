@@ -15,7 +15,7 @@ struct CommandLineToolsView: View {
                 actionBar
             }
         }
-        .background(Color.white)
+        .background(Surface.content)
         .task { await controller.reload() }
         .alert("Uninstall \(controller.selectedNames.count) tool\(controller.selectedNames.count == 1 ? "" : "s")?",
                isPresented: $showConfirm) {
@@ -28,11 +28,11 @@ struct CommandLineToolsView: View {
 
     private var header: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Spacing.xSmall) {
                 Text("Command-Line Tools")
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.title.weight(.semibold))
                 Text("Homebrew tools you installed yourself. Tools that only exist to support another one are left alone.")
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -43,18 +43,18 @@ struct CommandLineToolsView: View {
             }
             .disabled(controller.isLoading || controller.isUninstalling)
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 16)
+        .padding(.horizontal, Spacing.xxLarge)
+        .padding(.vertical, Spacing.large)
     }
 
     @ViewBuilder
     private var content: some View {
         if controller.isLoading || controller.isUninstalling {
-            VStack(spacing: 12) {
+            VStack(spacing: Spacing.medium) {
                 Spacer()
                 ProgressView().controlSize(.large)
                 Text(controller.isUninstalling ? "Uninstalling..." : "Looking for tools...")
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundStyle(.secondary)
                 Spacer()
             }
@@ -65,7 +65,7 @@ struct CommandLineToolsView: View {
             message("No Homebrew tools found", detail: "Nothing was installed with brew install.")
         } else {
             List(controller.formulae) { formula in
-                HStack(spacing: 12) {
+                HStack(spacing: Spacing.medium) {
                     Toggle("", isOn: Binding(
                         get: { controller.selectedNames.contains(formula.name) },
                         set: { on in
@@ -79,32 +79,32 @@ struct CommandLineToolsView: View {
                     Image(systemName: "terminal")
                         .frame(width: 24)
                         .foregroundStyle(.secondary)
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: Spacing.hairline) {
                         Text(formula.name)
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.body.weight(.medium))
                         Text("Homebrew")
-                            .font(.system(size: 11))
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
                     Text(FileSizeFormatter.format(formula.bytes))
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
-                .padding(.vertical, 2)
+                .padding(.vertical, Spacing.hairline)
             }
             .listStyle(.inset)
         }
     }
 
     private var actionBar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Spacing.medium) {
             Text("\(controller.selectedNames.count) selected - \(FileSizeFormatter.format(controller.selectedBytes))")
-                .font(.system(size: 12.5, weight: .medium))
+                .font(.callout.weight(.medium))
             if let failure = controller.failures.first {
                 Text("\(failure.name): \(failure.detail)")
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.red)
                     .lineLimit(1)
             }
@@ -113,16 +113,16 @@ struct CommandLineToolsView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(.red)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, Spacing.large)
         .frame(height: 48)
-        .background(Color(white: 0.975))
+        .background(Surface.subtle)
     }
 
     private func message(_ title: String, detail: String) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: Spacing.small) {
             Spacer()
-            Text(title).font(.system(size: 13, weight: .medium))
-            Text(detail).font(.system(size: 12)).foregroundStyle(.secondary)
+            Text(title).font(.body.weight(.medium))
+            Text(detail).font(.callout).foregroundStyle(.secondary)
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

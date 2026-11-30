@@ -37,7 +37,14 @@ final class SystemJunkController {
         let generation = generation
         state = .scanning(progress: 0)
         scanTask = Task {
-            let scanResults = await module.scan()
+            let scanResults = await module.scan(onProgress: { phase, count, _, fraction in
+                Task { @MainActor in
+                    guard generation == self.generation, case .scanning = self.state else { return }
+                    self.state = .scanning(progress: fraction)
+                    self.scanPhase = phase
+                    self.filesFound = count
+                }
+            })
             guard !Task.isCancelled, generation == self.generation else { return }
             scanPhase = "Analyzing results..."
             filesFound = scanResults.reduce(0) { $0 + $1.fileCount }

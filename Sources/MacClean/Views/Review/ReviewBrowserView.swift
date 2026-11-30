@@ -40,13 +40,13 @@ struct ReviewBrowserView: View {
             HStack(spacing: 0) {
                 categoriesMasterList
                     .frame(width: 320)
-                    .background(Color(white: 0.985))
+                    .background(Surface.subtle)
 
                 Divider()
 
                 detailPane
                     .frame(minWidth: 400, maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.white)
+                    .background(Surface.content)
             }
 
             Divider()
@@ -54,19 +54,19 @@ struct ReviewBrowserView: View {
             bottomBar
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.white)
+        .background(Surface.content)
     }
 
     private var categoriesMasterList: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 6) {
+            HStack(spacing: Spacing.small) {
                 Text("Categories")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
 
                 Spacer()
 
-                HStack(spacing: 4) {
+                HStack(spacing: Spacing.xSmall) {
                     Button("All") {
                         selection.applyToAll(.all)
                     }
@@ -86,36 +86,36 @@ struct ReviewBrowserView: View {
                     .controlSize(.mini)
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.horizontal, Spacing.large)
+            .padding(.vertical, Spacing.medium)
 
             Divider()
 
             ScrollView {
                 let nonEmptySections = controller.nonEmptySections
                 if nonEmptySections.count > 1 {
-                    LazyVStack(alignment: .leading, spacing: 14) {
+                    LazyVStack(alignment: .leading, spacing: Spacing.large) {
                         ForEach(nonEmptySections) { section in
                             sectionGroup(section)
                         }
                     }
-                    .padding(.vertical, 8)
+                    .padding(.vertical, Spacing.small)
                 } else if let singleSection = nonEmptySections.first {
-                    LazyVStack(spacing: 2) {
+                    LazyVStack(spacing: Spacing.hairline) {
                         ForEach(controller.nonEmptyCategoryIDs(in: singleSection), id: \.self) { id in
                             categoryRow(data.categories[id])
                         }
                     }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, Spacing.small)
+                    .padding(.vertical, Spacing.small)
                 } else {
-                    LazyVStack(spacing: 2) {
+                    LazyVStack(spacing: Spacing.hairline) {
                         ForEach(controller.nonEmptyCategoriesBySize) { category in
                             categoryRow(category)
                         }
                     }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, Spacing.small)
+                    .padding(.vertical, Spacing.small)
                 }
             }
         }
@@ -126,14 +126,14 @@ struct ReviewBrowserView: View {
         let sectionSize = selection.selectedSize(ofSection: section)
         let nonEmptyCatIDs = controller.nonEmptyCategoryIDs(in: section)
         if !nonEmptyCatIDs.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: Spacing.xSmall) {
+                HStack(spacing: Spacing.small) {
                     Image(systemName: ReviewSectionInfo.icon(for: section.id))
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.callout.weight(.semibold))
                         .foregroundStyle(Color(nsColor: .systemBlue))
 
                     Text(section.name)
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.subheadline.weight(.bold))
                         .foregroundStyle(.secondary)
                         .textCase(.uppercase)
 
@@ -141,7 +141,7 @@ struct ReviewBrowserView: View {
 
                     if sectionSize > 0 {
                         Text(FileSizeFormatter.format(sectionSize))
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color(nsColor: .systemBlue))
                     }
 
@@ -149,16 +149,16 @@ struct ReviewBrowserView: View {
                         selection.toggleSection(section)
                     }
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 4)
-                .padding(.bottom, 2)
+                .padding(.horizontal, Spacing.large)
+                .padding(.top, Spacing.xSmall)
+                .padding(.bottom, Spacing.hairline)
 
-                VStack(spacing: 2) {
+                VStack(spacing: Spacing.hairline) {
                     ForEach(nonEmptyCatIDs, id: \.self) { id in
                         categoryRow(data.categories[id])
                     }
                 }
-                .padding(.horizontal, 8)
+                .padding(.horizontal, Spacing.small)
             }
         }
     }
@@ -167,7 +167,7 @@ struct ReviewBrowserView: View {
         let isSelected = category.id == controller.categoryID
         let selectedSize = selection.selectedSize(ofCategory: category.id)
         let isEmpty = category.size == 0
-        return HStack(spacing: 8) {
+        return HStack(spacing: Spacing.small) {
             ReviewCheckbox(state: selection.state(ofCategory: category.id)) {
                 selection.toggleCategory(category.id)
             }
@@ -177,18 +177,18 @@ struct ReviewBrowserView: View {
             Button {
                 controller.select(category)
             } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: Spacing.small) {
                     ReviewCategoryIcon(category: category.category, isEmpty: isEmpty)
 
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: Spacing.hairline) {
                         Text(category.category.displayName)
                             .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
                             .foregroundStyle(isEmpty ? Color.secondary : Color.primary)
                             .lineLimit(1)
 
-                        HStack(spacing: 6) {
+                        HStack(spacing: Spacing.small) {
                             Text(FileSizeFormatter.format(category.size))
-                                .font(.system(size: 11))
+                                .font(.subheadline)
                                 .foregroundStyle(.secondary)
                             if !isEmpty {
                                 SafetyBadge(level: category.category.safetyLevel)
@@ -200,10 +200,10 @@ struct ReviewBrowserView: View {
 
                     if selectedSize > 0 {
                         Text(FileSizeFormatter.format(selectedSize))
-                            .font(.system(size: 10.5, weight: .semibold))
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(Color(nsColor: .systemBlue))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
+                            .padding(.horizontal, Spacing.small)
+                            .padding(.vertical, Spacing.hairline)
                             .background(Color(nsColor: .systemBlue).opacity(0.12), in: Capsule())
                     }
                 }
@@ -211,11 +211,11 @@ struct ReviewBrowserView: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.horizontal, Spacing.small)
+        .padding(.vertical, Spacing.small)
         .background(
             isSelected ? Color(nsColor: .systemBlue).opacity(0.12) : Color.clear,
-            in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+            in: RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
         )
         .help(category.category.tooltip)
     }
@@ -247,22 +247,22 @@ struct ReviewBrowserView: View {
     }
 
     private func detailHeader(_ category: ReviewCategory) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Spacing.medium) {
             HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: Spacing.xSmall) {
+                    HStack(spacing: Spacing.small) {
                         Text(category.category.displayName)
-                            .font(.system(size: 18, weight: .bold))
+                            .font(.title2.weight(.bold))
 
                         Text(FileSizeFormatter.format(category.size))
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.body.weight(.semibold))
                             .foregroundStyle(.secondary)
 
                         SafetyBadge(level: category.category.safetyLevel)
                     }
 
                     Text(ReviewCategoryInfo.description(for: category.category))
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
@@ -270,15 +270,15 @@ struct ReviewBrowserView: View {
                 Spacer()
             }
 
-            HStack(spacing: 8) {
-                HStack(spacing: 6) {
+            HStack(spacing: Spacing.small) {
+                HStack(spacing: Spacing.small) {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(.secondary)
-                        .font(.system(size: 11))
+                        .font(.subheadline)
 
                     TextField("Search items...", text: $controller.searchText)
                         .textFieldStyle(.plain)
-                        .font(.system(size: 12))
+                        .font(.callout)
 
                     if !controller.searchText.isEmpty {
                         Button {
@@ -286,16 +286,16 @@ struct ReviewBrowserView: View {
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundStyle(.secondary)
-                                .font(.system(size: 11))
+                                .font(.subheadline)
                         }
                         .buttonStyle(.plain)
                     }
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 5)
-                .background(Color(white: 0.97), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .padding(.horizontal, Spacing.small)
+                .padding(.vertical, Spacing.xSmall)
+                .background(Surface.subtle, in: RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
                         .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5)
                 )
                 .frame(maxWidth: 220)
@@ -303,7 +303,7 @@ struct ReviewBrowserView: View {
                 Spacer()
 
                 if !category.groups.isEmpty {
-                    HStack(spacing: 6) {
+                    HStack(spacing: Spacing.small) {
                         Button("Select All") {
                             selection.apply(.all, toCategory: category.id)
                         }
@@ -333,7 +333,7 @@ struct ReviewBrowserView: View {
 
                         Toggle(isOn: $controller.onlyLargeFiles) {
                             Text(controller.largeFileFilterLabel(for: category))
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.subheadline.weight(.medium))
                         }
                         .toggleStyle(.button)
                         .controlSize(.small)
@@ -341,20 +341,20 @@ struct ReviewBrowserView: View {
                 }
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
+        .padding(.horizontal, Spacing.xLarge)
+        .padding(.vertical, Spacing.medium)
     }
 
     private func breadcrumb(_ category: ReviewCategory) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Spacing.small) {
             Button {
                 controller.goBack()
             } label: {
-                HStack(spacing: 4) {
+                HStack(spacing: Spacing.xSmall) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                     Text(controller.drillPath.count > 1 ? controller.drillPath[controller.drillPath.count - 2].name : category.category.displayName)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.callout.weight(.medium))
                 }
                 .foregroundStyle(Color(nsColor: .systemBlue))
                 .contentShape(Rectangle())
@@ -365,14 +365,14 @@ struct ReviewBrowserView: View {
                 .foregroundStyle(.tertiary)
 
             Text(controller.drillPath.last?.name ?? "")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundStyle(.primary)
 
             Spacer()
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
-        .background(Color(white: 0.985))
+        .padding(.horizontal, Spacing.xLarge)
+        .padding(.vertical, Spacing.small)
+        .background(Surface.subtle)
     }
 
     @ViewBuilder
@@ -381,13 +381,13 @@ struct ReviewBrowserView: View {
         let filteredNodes = controller.filteredNodes(in: category)
 
         if category.groups.isEmpty {
-            VStack(spacing: 8) {
+            VStack(spacing: Spacing.small) {
                 Spacer()
                 Image(systemName: "checkmark.circle")
-                    .font(.system(size: 28))
+                    .font(.largeTitle)
                     .foregroundStyle(.secondary)
                 Text("Nothing to clean in this category")
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundStyle(.secondary)
                 Spacer()
             }
@@ -400,25 +400,25 @@ struct ReviewBrowserView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if baseNodes.isEmpty {
-            VStack(spacing: 8) {
+            VStack(spacing: Spacing.small) {
                 Spacer()
                 Image(systemName: "folder")
-                    .font(.system(size: 28))
+                    .font(.largeTitle)
                     .foregroundStyle(.secondary)
                 Text("This folder is empty")
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundStyle(.secondary)
                 Spacer()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if filteredNodes.isEmpty {
-            VStack(spacing: 8) {
+            VStack(spacing: Spacing.small) {
                 Spacer()
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 28))
+                    .font(.largeTitle)
                     .foregroundStyle(.secondary)
                 Text("No items match your filter")
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundStyle(.secondary)
                 Spacer()
             }
@@ -433,13 +433,13 @@ struct ReviewBrowserView: View {
                     }
                     if filteredNodes.count > Self.maxRows {
                         Text("Showing the largest \(Self.maxRows) of \(filteredNodes.count) items")
-                            .font(.system(size: 11))
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
-                            .padding(.vertical, 10)
+                            .padding(.vertical, Spacing.medium)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 4)
+                .padding(.horizontal, Spacing.large)
+                .padding(.vertical, Spacing.xSmall)
             }
             .id(controller.drillPath.last?.id ?? "category-\(category.id)")
         }
@@ -448,26 +448,26 @@ struct ReviewBrowserView: View {
     private func nodeRow(_ node: ReviewNode, category: ReviewCategory) -> some View {
         let state = selection.state(of: node.range)
         let showChevron = !node.isLeaf && category.category != .systemLogs && category.category != .userLogs || controller.isDrilled && !node.isLeaf
-        return HStack(spacing: 10) {
+        return HStack(spacing: Spacing.medium) {
             ReviewCheckbox(state: state) {
                 selection.toggle(node, category: category.id)
             }
             ReviewFileIcon(path: node.iconPath)
                 .frame(width: 24, height: 24)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
                 if category.category == .projectJunk {
                     let info = projectJunkInfo(for: node)
-                    HStack(alignment: .center, spacing: 6) {
+                    HStack(alignment: .center, spacing: Spacing.small) {
                         Text(info.junkName)
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.body.weight(.medium))
                             .foregroundStyle(.primary)
                             .lineLimit(1)
 
                         if !info.projectName.isEmpty {
                             Text(info.projectName)
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(Color(nsColor: .systemBlue))
-                                .padding(.horizontal, 6)
+                                .padding(.horizontal, Spacing.small)
                                 .padding(.vertical, 1.5)
                                 .background(Color(nsColor: .systemBlue).opacity(0.12), in: Capsule())
                                 .lineLimit(1)
@@ -475,27 +475,27 @@ struct ReviewBrowserView: View {
                     }
                 } else {
                     Text(node.name)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.body.weight(.medium))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                         .truncationMode(.middle)
 
                     if !node.basePath.isEmpty && node.basePath != node.name {
                         Text((node.basePath as NSString).abbreviatingWithTildeInPath)
-                            .font(.system(size: 10.5))
+                            .font(.caption)
                             .foregroundStyle(.tertiary)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
                 }
                 if node.appIsRunning || node.isSensitive || node.isAIConversation || node.isOldVersion {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Spacing.small) {
                         if node.appIsRunning {
                             Label(
                                 "App is open",
                                 systemImage: "lock.fill"
                             )
-                            .font(.system(size: 10.5, weight: .medium))
+                            .font(.caption.weight(.medium))
                             .foregroundStyle(.orange)
                         }
                         if node.isSensitive {
@@ -503,7 +503,7 @@ struct ReviewBrowserView: View {
                                 "Sensitive path",
                                 systemImage: "exclamationmark.shield.fill"
                             )
-                            .font(.system(size: 10.5, weight: .medium))
+                            .font(.caption.weight(.medium))
                             .foregroundStyle(.red)
                         }
                         if node.isAIConversation {
@@ -511,7 +511,7 @@ struct ReviewBrowserView: View {
                                 "AI History",
                                 systemImage: "bubble.left.and.bubble.right.fill"
                             )
-                            .font(.system(size: 10.5, weight: .medium))
+                            .font(.caption.weight(.medium))
                             .foregroundStyle(.purple)
                         }
                         if node.isOldVersion {
@@ -519,7 +519,7 @@ struct ReviewBrowserView: View {
                                 "Old Version",
                                 systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90"
                             )
-                            .font(.system(size: 10.5, weight: .medium))
+                            .font(.caption.weight(.medium))
                             .foregroundStyle(.secondary)
                         }
                     }
@@ -527,7 +527,7 @@ struct ReviewBrowserView: View {
             }
             Spacer(minLength: 8)
             Text(FileSizeFormatter.format(node.size))
-                .font(.system(size: 12))
+                .font(.callout)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
                 .frame(width: 76, alignment: .trailing)
@@ -536,7 +536,7 @@ struct ReviewBrowserView: View {
                     controller.drill(into: node)
                 } label: {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.tertiary)
                         .frame(width: 20, height: 20)
                         .contentShape(Rectangle())
@@ -547,8 +547,8 @@ struct ReviewBrowserView: View {
                     .frame(width: 20)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.horizontal, Spacing.small)
+        .padding(.vertical, Spacing.small)
         .contentShape(Rectangle())
         .onTapGesture {
             selection.toggle(node, category: category.id)
@@ -584,17 +584,17 @@ struct ReviewBrowserView: View {
     }
 
     private var bottomBar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Spacing.medium) {
             if let locked = selection.lockedSummary {
-                HStack(spacing: 5) {
+                HStack(spacing: Spacing.xSmall) {
                     Image(systemName: "lock.fill")
-                        .font(.system(size: 10.5))
+                        .font(.caption)
                         .foregroundStyle(.orange)
                     Text("\(locked.appCount) open app\(locked.appCount == 1 ? "" : "s") skipped (\(FileSizeFormatter.format(locked.bytes)))")
-                        .font(.system(size: 11.5))
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-                .padding(.leading, 16)
+                .padding(.leading, Spacing.large)
             } else {
                 Spacer()
                     .frame(width: 16)
@@ -602,25 +602,25 @@ struct ReviewBrowserView: View {
 
             Spacer()
 
-            HStack(spacing: 6) {
+            HStack(spacing: Spacing.small) {
                 Text("\(selection.selectedCount.formatted()) Items Selected")
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(.callout.weight(.medium))
                 Text("-")
                     .foregroundStyle(.tertiary)
                 Text(FileSizeFormatter.format(selection.selectedSize))
-                    .font(.system(size: 12.5, weight: .bold))
+                    .font(.callout.weight(.bold))
                     .foregroundStyle(Color(nsColor: .systemBlue))
                     .monospacedDigit()
             }
 
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.small) {
                 if let onReset {
                     Button {
                         onReset()
                     } label: {
-                        HStack(spacing: 4) {
+                        HStack(spacing: Spacing.xSmall) {
                             Image(systemName: "house.fill")
-                                .font(.system(size: 11))
+                                .font(.subheadline)
                             Text("Dashboard")
                         }
                     }
@@ -649,9 +649,9 @@ struct ReviewBrowserView: View {
                         .keyboardShortcut(.defaultAction)
                 }
             }
-            .padding(.trailing, 16)
+            .padding(.trailing, Spacing.large)
         }
         .frame(height: 50)
-        .background(Color.white)
+        .background(Surface.content)
     }
 }

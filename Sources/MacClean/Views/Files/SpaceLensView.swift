@@ -69,33 +69,33 @@ struct SpaceLensView: View {
     private func topToolbar(controller: SpaceLensController) -> some View {
         @Bindable var bindableController = controller
 
-        return HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
+        return HStack(spacing: Spacing.medium) {
+            VStack(alignment: .leading, spacing: Spacing.xSmall) {
+                HStack(spacing: Spacing.small) {
                     Text("Space Lens")
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.title.weight(.bold))
                         .foregroundStyle(.primary)
 
                     rootLocationMenu
                 }
 
                 if controller.hasScannedData {
-                    HStack(spacing: 6) {
+                    HStack(spacing: Spacing.small) {
                         Text(controller.currentFormattedSize)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.callout.weight(.semibold))
                             .monospacedDigit()
                             .foregroundStyle(.primary.opacity(0.85))
                         Text("-")
                             .foregroundStyle(.secondary)
                         Text("\(controller.currentItemCount.formatted()) items")
-                            .font(.system(size: 12))
+                            .font(.callout)
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
                         if let share = controller.shareOfRoot {
                             Text("-")
                                 .foregroundStyle(.secondary)
                             Text(String(format: "%.1f%% of %@", share * 100, controller.rootDisplayName))
-                                .font(.system(size: 12))
+                                .font(.callout)
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
                         }
@@ -103,13 +103,13 @@ struct SpaceLensView: View {
                             Text("-")
                                 .foregroundStyle(.secondary)
                             Text("Cached \(scannedAt, style: .relative) ago")
-                                .font(.system(size: 11))
+                                .font(.subheadline)
                                 .foregroundStyle(.tertiary)
                         }
                     }
                 } else {
                     Text("Instant disk usage explorer and storage map")
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -117,30 +117,30 @@ struct SpaceLensView: View {
             Spacer(minLength: 12)
 
             if controller.hasScannedData && !controller.isScanning {
-                HStack(spacing: 6) {
+                HStack(spacing: Spacing.small) {
                     Image(systemName: "magnifyingglass")
-                        .font(.system(size: 11))
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                     TextField("Filter current folder", text: $bindableController.searchQuery)
                         .textFieldStyle(.plain)
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .frame(width: 150)
                     if !controller.searchQuery.isEmpty {
                         Button {
                             controller.searchQuery = ""
                         } label: {
                             Image(systemName: "xmark.circle.fill")
-                                .font(.system(size: 11))
+                                .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
                         .buttonStyle(.plain)
                     }
                 }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
-                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .padding(.horizontal, Spacing.small)
+                .padding(.vertical, Spacing.xSmall)
+                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
                         .strokeBorder(Color.primary.opacity(0.10), lineWidth: 1)
                 )
 
@@ -165,8 +165,8 @@ struct SpaceLensView: View {
                 .controlSize(.regular)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
+        .padding(.horizontal, Spacing.xLarge)
+        .padding(.vertical, Spacing.large)
     }
 
     private var rootLocationMenu: some View {
@@ -185,17 +185,17 @@ struct SpaceLensView: View {
                 Label("Choose Folder...", systemImage: "folder.badge.plus")
             }
         } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: Spacing.xSmall) {
                 Image(systemName: controller.nav.root == MCConstants.home ? "house.fill" : "folder.fill")
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                 Text(controller.rootDisplayName)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+            .padding(.horizontal, Spacing.small)
+            .padding(.vertical, Spacing.xSmall)
             .background(Color(nsColor: .controlBackgroundColor), in: Capsule())
             .overlay(Capsule().strokeBorder(Color.primary.opacity(0.10), lineWidth: 1))
         }
@@ -207,8 +207,8 @@ struct SpaceLensView: View {
     private func navigationBar(controller: SpaceLensController) -> some View {
         @Bindable var bindableController = controller
 
-        return HStack(spacing: 10) {
-            HStack(spacing: 2) {
+        return HStack(spacing: Spacing.medium) {
+            HStack(spacing: Spacing.hairline) {
                 navIconButton("chevron.left", disabled: !controller.nav.canGoBack, help: "Back") {
                     controller.goBack()
                 }
@@ -219,15 +219,15 @@ struct SpaceLensView: View {
                     controller.goUp()
                 }
             }
-            .padding(2)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .padding(Spacing.hairline)
+            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
                     .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
             )
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
+                HStack(spacing: Spacing.xSmall) {
                     ForEach(Array(controller.nav.breadcrumbs.enumerated()), id: \.element) { index, url in
                         let isLast = index == controller.nav.breadcrumbs.count - 1
                         Button {
@@ -235,21 +235,21 @@ struct SpaceLensView: View {
                                 controller.navigate(to: url)
                             }
                         } label: {
-                            HStack(spacing: 4) {
+                            HStack(spacing: Spacing.xSmall) {
                                 if index == 0 {
                                     Image(systemName: url == MCConstants.home ? "house.fill" : "folder.fill")
-                                        .font(.system(size: 10))
+                                        .font(.caption)
                                 }
                                 Text(url.lastPathComponent.isEmpty ? url.path(percentEncoded: false) : url.lastPathComponent)
                                     .font(.system(size: 12, weight: isLast ? .semibold : .regular))
                                     .lineLimit(1)
                             }
                             .foregroundStyle(isLast ? .primary : .secondary)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 4)
+                            .padding(.horizontal, Spacing.small)
+                            .padding(.vertical, Spacing.xSmall)
                             .background(
                                 isLast ? Color.accentColor.opacity(0.12) : Color.clear,
-                                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                in: RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
                             )
                         }
                         .buttonStyle(.plain)
@@ -273,7 +273,7 @@ struct SpaceLensView: View {
 
                         if !isLast {
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 9, weight: .semibold))
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(.tertiary)
                         }
                     }
@@ -289,22 +289,22 @@ struct SpaceLensView: View {
                     }
                 }
             } label: {
-                HStack(spacing: 4) {
+                HStack(spacing: Spacing.xSmall) {
                     Image(systemName: "arrow.up.arrow.down")
-                        .font(.system(size: 10))
+                        .font(.caption)
                     Text(controller.sortOrder.rawValue)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.callout.weight(.medium))
                 }
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .padding(.horizontal, Spacing.small)
+                .padding(.vertical, Spacing.xSmall)
+                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous))
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
+        .padding(.horizontal, Spacing.xLarge)
+        .padding(.vertical, Spacing.small)
         .background(Color(nsColor: .windowBackgroundColor).opacity(0.6))
     }
 
@@ -316,7 +316,7 @@ struct SpaceLensView: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .frame(width: 24, height: 22)
                 .contentShape(Rectangle())
         }
@@ -331,13 +331,13 @@ struct SpaceLensView: View {
         let items = controller.displayedChildren
 
         if items.isEmpty {
-            VStack(spacing: 10) {
+            VStack(spacing: Spacing.medium) {
                 Spacer()
                 Image(systemName: controller.searchQuery.isEmpty ? "folder" : "magnifyingglass")
-                    .font(.system(size: 36))
+                    .font(.largeTitle)
                     .foregroundStyle(.tertiary)
                 Text(controller.searchQuery.isEmpty ? "This folder is empty" : "No matching items")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(.secondary)
                 if !controller.searchQuery.isEmpty {
                     Button("Clear Filter") {
@@ -380,14 +380,14 @@ struct SpaceLensView: View {
         let sizeRank = controller.treemapRankByURL
 
         return ScrollView {
-            LazyVStack(spacing: 2) {
+            LazyVStack(spacing: Spacing.hairline) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, node in
                     let rank = sizeRank[node.url] ?? index
                     itemRow(node: node, rank: rank)
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
+            .padding(.horizontal, Spacing.medium)
+            .padding(.vertical, Spacing.small)
         }
         .background(Color(nsColor: .controlBackgroundColor).opacity(0.35))
     }
@@ -398,15 +398,15 @@ struct SpaceLensView: View {
         let isHovered = controller.hoveredNodeURL == node.url
         let isSelected = controller.selectedNodeURL == node.url
 
-        return HStack(spacing: 10) {
+        return HStack(spacing: Spacing.medium) {
             Image(nsImage: AppIconProvider.icon(forPath: node.url.path(percentEncoded: false)))
                 .resizable()
                 .frame(width: 24, height: 24)
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: Spacing.xSmall) {
+                HStack(spacing: Spacing.small) {
                     Text(node.name)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.body.weight(.medium))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -414,18 +414,18 @@ struct SpaceLensView: View {
                     Spacer(minLength: 4)
 
                     Text(node.formattedTotalSize)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.callout.weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(.primary)
 
                     Text(share >= 0.001 ? String(format: "%.1f%%", share * 100) : "<0.1%")
-                        .font(.system(size: 11))
+                        .font(.subheadline)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                         .frame(width: 42, alignment: .trailing)
                 }
 
-                HStack(spacing: 8) {
+                HStack(spacing: Spacing.small) {
                     GeometryReader { barGeo in
                         ZStack(alignment: .leading) {
                             Capsule()
@@ -438,7 +438,7 @@ struct SpaceLensView: View {
                     .frame(height: 4)
 
                     Text(node.isDirectory ? "\(node.itemCount.formatted()) items" : node.fileTypeCategory.label)
-                        .font(.system(size: 10))
+                        .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(.tertiary)
                         .fixedSize()
@@ -446,7 +446,7 @@ struct SpaceLensView: View {
             }
 
             if isHovered {
-                HStack(spacing: 4) {
+                HStack(spacing: Spacing.xSmall) {
                     rowActionButton("eye", help: "Quick Look") {
                         controller.quickLook(node)
                     }
@@ -459,17 +459,17 @@ struct SpaceLensView: View {
                 }
             } else if node.isDirectory {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(.tertiary)
                     .frame(width: 14)
             } else {
                 Spacer().frame(width: 14)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .padding(.horizontal, Spacing.medium)
+        .padding(.vertical, Spacing.small)
         .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
+            RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                 .fill(
                     isHovered
                         ? accent.opacity(0.14)
@@ -477,7 +477,7 @@ struct SpaceLensView: View {
                 )
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
+            RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                 .strokeBorder(
                     isHovered ? accent.opacity(0.45) : Color.clear,
                     lineWidth: 1
@@ -542,43 +542,43 @@ struct SpaceLensView: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: 11, weight: .medium))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(tint)
                 .frame(width: 22, height: 22)
-                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous))
         }
         .buttonStyle(.plain)
         .help(help)
     }
 
     private func inspectorBar(controller: SpaceLensController) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Spacing.medium) {
             if let inspected = controller.inspectedNode {
                 Image(nsImage: AppIconProvider.icon(forPath: inspected.url.path(percentEncoded: false)))
                     .resizable()
                     .frame(width: 18, height: 18)
 
                 Text(controller.relativePath(for: inspected))
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                     .truncationMode(.middle)
 
                 Text(inspected.formattedTotalSize)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
 
                 if inspected.isDirectory {
                     Text("- \(inspected.itemCount.formatted()) items")
-                        .font(.system(size: 11))
+                        .font(.subheadline)
                         .monospacedDigit()
                         .foregroundStyle(.tertiary)
                 }
 
                 Spacer(minLength: 8)
 
-                HStack(spacing: 6) {
+                HStack(spacing: Spacing.small) {
                     if !inspected.isDirectory {
                         Button("Quick Look") {
                             controller.quickLook(inspected)
@@ -600,24 +600,24 @@ struct SpaceLensView: View {
                 }
             } else if let status = controller.statusMessage {
                 Image(systemName: "info.circle")
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
                 Text(status)
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button("Dismiss") {
                     controller.statusMessage = nil
                 }
                 .buttonStyle(.plain)
-                .font(.system(size: 11))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
             } else {
                 storageDistributionStrip
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
+        .padding(.horizontal, Spacing.xLarge)
+        .padding(.vertical, Spacing.medium)
         .frame(height: 44)
         .background(Color(nsColor: .windowBackgroundColor).opacity(0.85))
     }
@@ -626,13 +626,13 @@ struct SpaceLensView: View {
         let topNodes = Array(controller.treemapNodes.prefix(6))
         let total = controller.currentNode?.totalSize ?? 0
 
-        return HStack(spacing: 12) {
+        return HStack(spacing: Spacing.medium) {
             if total > 0 && !topNodes.isEmpty {
                 GeometryReader { geo in
-                    HStack(spacing: 2) {
+                    HStack(spacing: Spacing.hairline) {
                         ForEach(Array(topNodes.enumerated()), id: \.element.url) { idx, node in
                             let ratio = CGFloat(Double(node.size) / Double(total))
-                            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
                                 .fill(SpaceLensPalette.color(for: node, rankIndex: idx))
                                 .frame(width: max(4, geo.size.width * ratio))
                         }
@@ -642,18 +642,18 @@ struct SpaceLensView: View {
                 .frame(width: 180, height: 8)
 
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
+                    HStack(spacing: Spacing.medium) {
                         ForEach(Array(topNodes.prefix(4).enumerated()), id: \.element.url) { idx, node in
-                            HStack(spacing: 5) {
+                            HStack(spacing: Spacing.xSmall) {
                                 Circle()
                                     .fill(SpaceLensPalette.color(for: node, rankIndex: idx))
                                     .frame(width: 7, height: 7)
                                 Text(node.name)
-                                    .font(.system(size: 11, weight: .medium))
+                                    .font(.subheadline.weight(.medium))
                                     .foregroundStyle(.primary.opacity(0.8))
                                     .lineLimit(1)
                                 Text(node.formattedSize)
-                                    .font(.system(size: 11))
+                                    .font(.subheadline)
                                     .monospacedDigit()
                                     .foregroundStyle(.secondary)
                             }
@@ -662,7 +662,7 @@ struct SpaceLensView: View {
                 }
             } else {
                 Text("Click any folder to dive in instantly. Right-click items for Finder, Quick Look, or Trash.")
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Spacer()
             }
@@ -670,29 +670,29 @@ struct SpaceLensView: View {
     }
 
     private var scanningState: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: Spacing.xLarge) {
             Spacer()
             ProgressView()
                 .controlSize(.large)
-            VStack(spacing: 6) {
+            VStack(spacing: Spacing.small) {
                 Text("Mapping \(controller.rootDisplayName)...")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.title2.weight(.semibold))
                 Text("Building full folder index once for instant navigation")
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
             }
             if controller.itemsScanned > 0 {
-                HStack(spacing: 12) {
+                HStack(spacing: Spacing.medium) {
                     Label("\(controller.itemsScanned.formatted()) items", systemImage: "doc.on.doc")
                     Text("-")
                         .foregroundStyle(.tertiary)
                     Label(FileSizeFormatter.format(controller.bytesScanned), systemImage: "internaldrive")
                 }
-                .font(.system(size: 13, weight: .medium))
+                .font(.body.weight(.medium))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
+                .padding(.horizontal, Spacing.large)
+                .padding(.vertical, Spacing.small)
                 .background(Color(nsColor: .controlBackgroundColor), in: Capsule())
             }
             Button("Cancel") {
@@ -706,11 +706,11 @@ struct SpaceLensView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: Spacing.xxLarge) {
             Spacer()
 
             ZStack {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(cornerRadius: CornerRadius.xLarge, style: .continuous)
                     .fill(
                         LinearGradient(
                             colors: [
@@ -723,26 +723,26 @@ struct SpaceLensView: View {
                     )
                     .frame(width: 76, height: 76)
                 Image(systemName: "square.grid.2x2.fill")
-                    .font(.system(size: 32))
+                    .font(.largeTitle)
                     .foregroundStyle(Color(nsColor: .systemBlue))
             }
 
-            VStack(spacing: 8) {
+            VStack(spacing: Spacing.small) {
                 Text("Explore What Takes Up Space")
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.title.weight(.bold))
                 Text("Scans your folder tree in parallel once, then lets you dive into any subfolder instantly.")
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 420)
             }
 
-            HStack(spacing: 10) {
+            HStack(spacing: Spacing.medium) {
                 Button {
                     controller.openRoot(MCConstants.home)
                 } label: {
                     Label("Scan Home Folder", systemImage: "house.fill")
-                        .padding(.horizontal, 6)
+                        .padding(.horizontal, Spacing.small)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Color(nsColor: .systemBlue))
@@ -757,19 +757,19 @@ struct SpaceLensView: View {
                 .controlSize(.large)
             }
 
-            VStack(spacing: 8) {
+            VStack(spacing: Spacing.small) {
                 Text("Quick Locations")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(.tertiary)
-                HStack(spacing: 8) {
+                HStack(spacing: Spacing.small) {
                     ForEach(SpaceLensController.quickLocations.dropFirst()) { location in
                         Button {
                             controller.openRoot(location.url)
                         } label: {
                             Label(location.name, systemImage: location.icon)
-                                .font(.system(size: 12, weight: .medium))
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
+                                .font(.callout.weight(.medium))
+                                .padding(.horizontal, Spacing.medium)
+                                .padding(.vertical, Spacing.small)
                                 .background(Color(nsColor: .controlBackgroundColor), in: Capsule())
                                 .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
                         }
@@ -781,6 +781,6 @@ struct SpaceLensView: View {
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(24)
+        .padding(Spacing.xxLarge)
     }
 }

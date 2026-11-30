@@ -22,7 +22,7 @@ public struct ScanButton: View {
     public var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 13, weight: .medium))
+                .font(.body.weight(.medium))
                 .frame(minWidth: 110)
         }
         .buttonStyle(.borderedProminent)

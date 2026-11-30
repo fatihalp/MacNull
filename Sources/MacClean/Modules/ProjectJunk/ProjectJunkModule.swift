@@ -3,7 +3,7 @@ import MacCleanKit
 
 public struct ProjectJunkModule: ScanModule {
     public let id = "projectJunk"
-    public var name: String { "Project Junk" }
+    public let name = "Project Junk"
     public let category = ModuleCategory.cleanup
     public var includedInSmartScan: Bool { true }
 

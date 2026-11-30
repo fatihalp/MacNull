@@ -9,7 +9,7 @@ final class TrashSizeController {
     func refresh() {
         Task {
             bytes = await Task.detached(priority: .utility) {
-                TargetedScanner.directorySize(at: MCConstants.userTrash)
+                DirectorySizing.allocatedSize(of: MCConstants.userTrash)
             }.value
         }
     }

@@ -6,10 +6,10 @@ struct SafetyBadge: View {
 
     var body: some View {
         Text(level.label)
-            .font(.system(size: 10, weight: .semibold))
+            .font(.caption.weight(.semibold))
             .foregroundStyle(color)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
+            .padding(.horizontal, Spacing.small)
+            .padding(.vertical, Spacing.hairline)
             .background(color.opacity(0.12), in: Capsule())
     }
 

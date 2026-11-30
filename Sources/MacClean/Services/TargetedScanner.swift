@@ -3,6 +3,8 @@ import Darwin
 import MacCleanKit
 
 final class ProgressAccumulator: @unchecked Sendable {
+    private static let reportInterval: UInt64 = 50_000_000
+
     private let lock = NSLock()
     private var count = 0
     private var bytes: UInt64 = 0
@@ -13,43 +15,40 @@ final class ProgressAccumulator: @unchecked Sendable {
         self.onProgress = onProgress
     }
 
-    func add(count: Int, bytes: UInt64) {
+    func add(bytes addedBytes: UInt64) {
         guard let onProgress else { return }
         lock.lock()
-        self.count += count
-        self.bytes += bytes
+        count += 1
+        bytes += addedBytes
         let now = DispatchTime.now().uptimeNanoseconds
-        let elapsed = now - lastReportUptime
-        let shouldReport = elapsed > 50_000_000
-        if shouldReport {
-            lastReportUptime = now
-            let currentCount = self.count
-            let currentBytes = self.bytes
+        guard now - lastReportUptime > Self.reportInterval else {
             lock.unlock()
-            onProgress(currentCount, currentBytes)
-        } else {
-            lock.unlock()
+            return
         }
+        lastReportUptime = now
+        let snapshot = (count, bytes)
+        lock.unlock()
+        onProgress(snapshot.0, snapshot.1)
     }
 
     func flush() {
         guard let onProgress else { return }
         lock.lock()
-        let currentCount = self.count
-        let currentBytes = self.bytes
+        let snapshot = (count, bytes)
         lock.unlock()
-        onProgress(currentCount, currentBytes)
+        onProgress(snapshot.0, snapshot.1)
     }
 }
 
-public actor TargetedScanner {
-    private let resourceKeys: [URLResourceKey] = [
+public struct TargetedScanner: Sendable {
+    private static let resourceKeys: [URLResourceKey] = [
         .fileSizeKey, .fileAllocatedSizeKey,
         .totalFileSizeKey, .totalFileAllocatedSizeKey,
         .isDirectoryKey, .isSymbolicLinkKey, .isPackageKey,
         .contentModificationDateKey, .creationDateKey,
         .contentTypeKey, .nameKey,
     ]
+    private static let resourceKeySet = Set(resourceKeys)
 
     public init() {}
 
@@ -64,24 +63,17 @@ public actor TargetedScanner {
         targets: [ScanTarget],
         onProgress: (@Sendable (_ itemsFound: Int, _ bytesFound: UInt64) -> Void)? = nil
     ) async -> ScanOutcome {
-        let keys = resourceKeys
         let accumulator = ProgressAccumulator(onProgress: onProgress)
         return await withTaskGroup(of: (items: [FileItem], deniedPath: URL?).self) { group in
             for target in targets {
-                group.addTask {
-                    Self.scanTarget(target, keys: keys, onBatch: { count, bytes in
-                        accumulator.add(count: count, bytes: bytes)
-                    })
-                }
+                group.addTask { Self.scanTarget(target, accumulator: accumulator) }
             }
 
             var allItems: [FileItem] = []
             var seenURLs = Set<URL>()
             var deniedPaths: [URL] = []
             for await result in group {
-                for item in result.items where seenURLs.insert(item.url).inserted {
-                    allItems.append(item)
-                }
+                allItems.append(contentsOf: result.items.filter { seenURLs.insert($0.url).inserted })
                 if let denied = result.deniedPath {
                     deniedPaths.append(denied)
                 }
@@ -92,180 +84,133 @@ public actor TargetedScanner {
     }
 
     private static func isPermissionDenied(_ url: URL) -> Bool {
-        let path = url.path(percentEncoded: false)
-        if access(path, R_OK) == 0 { return false }
+        guard access(url.path(percentEncoded: false), R_OK) != 0 else { return false }
         return errno == EPERM || errno == EACCES
+    }
+
+    private static func activeAntigravityConversation(for target: ScanTarget) -> String? {
+        guard let conversation = ProcessInfo.processInfo.environment["ANTIGRAVITY_CONVERSATION_ID"],
+              !conversation.isEmpty,
+              target.path.path(percentEncoded: false).contains(".gemini")
+        else { return nil }
+        return conversation
     }
 
     private static func scanTarget(
         _ target: ScanTarget,
-        keys: [URLResourceKey],
-        onBatch: (@Sendable (Int, UInt64) -> Void)? = nil
+        accumulator: ProgressAccumulator
     ) -> (items: [FileItem], deniedPath: URL?) {
-        let fm = FileManager.default
-
-        guard fm.fileExists(atPath: target.path.path(percentEncoded: false)) else {
+        guard FileManager.default.fileExists(atPath: target.path.path(percentEncoded: false)) else {
             return ([], nil)
         }
-
         if isPermissionDenied(target.path) {
             return ([], target.path)
         }
+        let items = target.recursive
+            ? scanRecursively(target, accumulator: accumulator)
+            : scanTopLevel(target, accumulator: accumulator)
+        return (items, nil)
+    }
+
+    private static func scanTopLevel(_ target: ScanTarget, accumulator: ProgressAccumulator) -> [FileItem] {
+        guard let contents = try? FileManager.default.contentsOfDirectory(
+            at: target.path,
+            includingPropertiesForKeys: resourceKeys
+        ) else { return [] }
 
         var results: [FileItem] = []
-        let activeConv = ProcessInfo.processInfo.environment["ANTIGRAVITY_CONVERSATION_ID"]
-        let hasActiveConv = !(activeConv?.isEmpty ?? true)
-        let checkActiveConv = hasActiveConv && target.path.path(percentEncoded: false).contains(".gemini")
-
-        if target.recursive {
-            guard let enumerator = fm.enumerator(
-                at: target.path,
-                includingPropertiesForKeys: keys,
-                options: [.skipsPackageDescendants]
-            ) else { return ([], nil) }
-
-            while let obj = enumerator.nextObject() {
-                if Task.isCancelled { break }
-                guard let fileURL = obj as? URL else { continue }
-
-                if let maxDepth = target.maxDepth {
-                    let relPath = fileURL.path(percentEncoded: false)
-                        .dropFirst(target.path.path(percentEncoded: false).count)
-                    let depth = relPath.components(separatedBy: "/").count - 1
-                    if depth > maxDepth {
-                        enumerator.skipDescendants()
-                        continue
-                    }
-                }
-
-                if target.skipHiddenDirectories && ScanTarget.isHiddenEntry(fileURL) {
-                    let isDir = (try? fileURL.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
-                    if isDir {
-                        enumerator.skipDescendants()
-                    }
-                    continue
-                }
-
-                if target.isExcludedPath(fileURL) {
-                    enumerator.skipDescendants()
-                    continue
-                }
-
-                if checkActiveConv, let activeConv {
-                    if fileURL.path(percentEncoded: false).contains(activeConv) {
-                        enumerator.skipDescendants()
-                        continue
-                    }
-                }
-
-                if matchesExcludePattern(url: fileURL, target: target) {
-                    let isDir = (try? fileURL.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
-                    if isDir {
-                        enumerator.skipDescendants()
-                    }
-                    continue
-                }
-
-                if matchesTarget(url: fileURL, target: target),
-                   let item = makeFileItem(from: fileURL, keys: keys) {
-                    results.append(item)
-                    onBatch?(1, item.size)
-                }
-            }
-        } else {
-            guard let contents = try? fm.contentsOfDirectory(
-                at: target.path,
-                includingPropertiesForKeys: keys
-            ) else { return ([], nil) }
-
-            for fileURL in contents {
-                if Task.isCancelled { break }
-                if target.isExcludedPath(fileURL) { continue }
-                if matchesTarget(url: fileURL, target: target),
-                   let item = makeFileItem(from: fileURL, keys: keys, computeDirSizeIfNeeded: true) {
-                    results.append(item)
-                    onBatch?(1, item.size)
-                }
-            }
+        for url in contents {
+            if Task.isCancelled { break }
+            guard !target.isExcludedPath(url),
+                  let values = try? url.resourceValues(forKeys: resourceKeySet),
+                  matches(url, values: values, target: target)
+            else { continue }
+            let item = makeFileItem(url, values: values)
+            results.append(item)
+            accumulator.add(bytes: item.size)
         }
-
-        return (results, nil)
+        return results
     }
 
-    private static func matchesExcludePattern(url: URL, target: ScanTarget) -> Bool {
+    private static func scanRecursively(_ target: ScanTarget, accumulator: ProgressAccumulator) -> [FileItem] {
+        guard let enumerator = FileManager.default.enumerator(
+            at: target.path,
+            includingPropertiesForKeys: resourceKeys,
+            options: [.skipsPackageDescendants]
+        ) else { return [] }
+
+        let activeConversation = activeAntigravityConversation(for: target)
+        var results: [FileItem] = []
+        while let url = enumerator.nextObject() as? URL {
+            if Task.isCancelled { break }
+            guard let values = try? url.resourceValues(forKeys: resourceKeySet) else { continue }
+            let isDirectory = values.isDirectory == true
+            let isPlainDirectory = isDirectory && values.isPackage != true
+
+            let shouldPrune = (target.maxDepth.map { enumerator.level > $0 } ?? false)
+                || (target.skipHiddenDirectories && ScanTarget.isHiddenEntry(url))
+                || target.isExcludedPath(url)
+                || activeConversation.map { url.path(percentEncoded: false).contains($0) } == true
+                || matchesExcludePattern(url, target: target)
+            if shouldPrune {
+                if isDirectory { enumerator.skipDescendants() }
+                continue
+            }
+
+            guard !isPlainDirectory, matches(url, values: values, target: target) else { continue }
+            let item = makeFileItem(url, values: values)
+            results.append(item)
+            accumulator.add(bytes: item.size)
+        }
+        return results
+    }
+
+    private static func matchesExcludePattern(_ url: URL, target: ScanTarget) -> Bool {
         let name = url.lastPathComponent
-        for pattern in target.excludePatterns {
-            if name.localizedCaseInsensitiveContains(pattern) {
-                return true
-            }
-        }
-        return false
+        return target.excludePatterns.contains { name.localizedCaseInsensitiveContains($0) }
     }
 
-    private static func matchesTarget(url: URL, target: ScanTarget) -> Bool {
-        if matchesExcludePattern(url: url, target: target) {
+    private static func matches(_ url: URL, values: URLResourceValues, target: ScanTarget) -> Bool {
+        if matchesExcludePattern(url, target: target) {
             return false
         }
-
-        if let extensions = target.fileExtensions {
-            let ext = url.pathExtension.lowercased()
-            if !extensions.contains(ext) && !extensions.isEmpty {
-                return false
-            }
+        if let extensions = target.fileExtensions, !extensions.isEmpty,
+           !extensions.contains(url.pathExtension.lowercased()) {
+            return false
         }
-
-        if target.minSize != nil || target.minAge != nil || target.maxAge != nil {
-            guard let values = try? url.resourceValues(forKeys: Set([
-                .fileSizeKey, .contentModificationDateKey,
-            ])) else { return false }
-
-            if let minSize = target.minSize {
-                let size = UInt64(values.fileSize ?? 0)
-                if size < minSize { return false }
-            }
-
-            if let modDate = values.contentModificationDate {
-                let age = Date().timeIntervalSince(modDate)
-                if let minAge = target.minAge, age < minAge { return false }
-                if let maxAge = target.maxAge, age > maxAge { return false }
-            }
+        if let minSize = target.minSize, UInt64(values.fileSize ?? 0) < minSize {
+            return false
         }
-
+        if let modified = values.contentModificationDate {
+            let age = Date().timeIntervalSince(modified)
+            if let minAge = target.minAge, age < minAge { return false }
+            if let maxAge = target.maxAge, age > maxAge { return false }
+        }
         return true
     }
 
-    public static func directorySize(at url: URL) -> UInt64 {
-        DirectorySizing.allocatedSize(of: url, options: [.skipsPackageDescendants])
-    }
-
-    private static func makeFileItem(from url: URL, keys: [URLResourceKey], computeDirSizeIfNeeded: Bool = false) -> FileItem? {
-        guard let values = try? url.resourceValues(forKeys: Set(keys)) else { return nil }
-
-        let isDir = values.isDirectory ?? false
+    private static func makeFileItem(_ url: URL, values: URLResourceValues) -> FileItem {
+        let isDirectory = values.isDirectory ?? false
         var size = UInt64(values.totalFileSize ?? values.fileSize ?? 0)
         var allocated = UInt64(values.totalFileAllocatedSize ?? values.fileAllocatedSize ?? 0)
-
-        if isDir && computeDirSizeIfNeeded {
-            let dirSize = directorySize(at: url)
-            if dirSize > 0 {
-                size = dirSize
-                allocated = dirSize
+        if isDirectory {
+            let directorySize = DirectorySizing.allocatedSize(of: url)
+            if directorySize > 0 {
+                size = directorySize
+                allocated = directorySize
             }
         }
-
         return FileItem(
             url: url,
             name: values.name ?? url.lastPathComponent,
             size: size,
             allocatedSize: allocated,
-            isDirectory: isDir,
+            isDirectory: isDirectory,
             isSymlink: values.isSymbolicLink ?? false,
             isPackage: values.isPackage ?? false,
             contentType: values.contentType,
             creationDate: values.creationDate,
-            modificationDate: values.contentModificationDate,
-            inode: 0,
-            deviceID: 0
+            modificationDate: values.contentModificationDate
         )
     }
 }

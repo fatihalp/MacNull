@@ -9,12 +9,12 @@ struct ExtensionsView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Spacing.xSmall) {
                     Text("Extensions")
-                        .font(.system(size: 22, weight: .bold))
+                        .font(.title.weight(.bold))
                         .foregroundStyle(.primary)
                     Text("Review third-party preference panes, Internet Plug-Ins, and Safari extensions. User-installed panes and plug-ins can go to the Trash.")
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.primary.opacity(0.6))
                 }
                 Spacer()
@@ -26,18 +26,18 @@ struct ExtensionsView: View {
                 .disabled(controller.isLoading || controller.isRemoving)
                 .help("Reload the extension list")
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 16)
+            .padding(.horizontal, Spacing.xxLarge)
+            .padding(.vertical, Spacing.large)
 
             Group {
                 if controller.isLoading {
-                    VStack(spacing: 12) {
+                    VStack(spacing: Spacing.medium) {
                         Spacer()
                         ProgressView()
                             .controlSize(.large)
                             .tint(.primary)
                         Text("Looking for extensions...")
-                            .font(.system(size: 13))
+                            .font(.body)
                             .foregroundStyle(.primary.opacity(0.6))
                         Spacer()
                     }
@@ -47,14 +47,14 @@ struct ExtensionsView: View {
                     list
                 }
             }
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .background(Surface.content)
+            .clipShape(RoundedRectangle(cornerRadius: CornerRadius.large))
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: CornerRadius.large)
                     .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
             )
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .padding(.horizontal, Spacing.xLarge)
+            .padding(.bottom, Spacing.xLarge)
         }
         .task { await controller.reload() }
         .respondsToModuleShortcuts(
@@ -95,7 +95,7 @@ struct ExtensionsView: View {
         List {
             if controller.items.isEmpty {
                 Text("No third-party extensions, plug-ins, or preference panes found.")
-                .font(.system(size: 13))
+                .font(.body)
                 .foregroundStyle(.primary.opacity(0.4))
                 .listRowSeparator(.hidden)
             } else {
@@ -127,7 +127,7 @@ struct ExtensionsView: View {
         return Section {
             if rows.isEmpty {
                 Text("No Safari extensions listed")
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundStyle(.primary.opacity(0.4))
             } else {
                 ForEach(rows) { item in
@@ -135,16 +135,16 @@ struct ExtensionsView: View {
                 }
             }
             Text("Safari extensions can't be turned on, off, or deleted here - that would break the host app's signature. Manage them in Safari Settings.")
-            .font(.system(size: 11))
+            .font(.subheadline)
             .foregroundStyle(.secondary)
-            .padding(.top, 4)
+            .padding(.top, Spacing.xSmall)
         } header: {
             HStack {
                 Label(
                     "Safari Extensions",
                     systemImage: "safari"
                 )
-                .font(.system(size: 13, weight: .semibold))
+                .font(.body.weight(.semibold))
                 Spacer()
                 Button("Open Safari Settings") {
                     controller.client.openSafariSettings()
@@ -159,7 +159,7 @@ struct ExtensionsView: View {
         return Section {
             if rows.isEmpty {
                 Text("Nothing found")
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundStyle(.primary.opacity(0.4))
             } else {
                 ForEach(rows) { item in
@@ -168,38 +168,38 @@ struct ExtensionsView: View {
             }
         } header: {
             Label(title, systemImage: icon)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.body.weight(.semibold))
         }
     }
 
     private func row(_ item: ManagedExtension) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Spacing.medium) {
             Image(nsImage: AppIconProvider.icon(forPath: item.path.path(percentEncoded: false)))
                 .resizable()
                 .frame(width: 22, height: 22)
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
+                HStack(spacing: Spacing.small) {
                     Text(item.name)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.body.weight(.medium))
                     if item.election == .enabled {
                         Text("On")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
                     } else if item.election == .disabled {
                         Text("Off")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
                     }
                 }
                 Text(subtitle(for: item))
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
             }
             Spacer()
             actions(for: item)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, Spacing.hairline)
     }
 
     @ViewBuilder

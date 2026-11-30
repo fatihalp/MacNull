@@ -5,6 +5,7 @@ import MacCleanKit
 @main
 struct MacCleanMenuApp: App {
     init() {
+        EnglishLocale.enforce()
         DuplicateInstanceGuard.exitIfAnotherInstanceIsRunning()
     }
 

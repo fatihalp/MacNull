@@ -3,7 +3,7 @@ import MacCleanKit
 
 public struct SpaceLensModule: ScanModule {
     public let id = "space_lens"
-    public var name: String { "Space Lens" }
+    public let name = "Space Lens"
     public let category = ModuleCategory.files
     public let includedInSmartScan = false
 

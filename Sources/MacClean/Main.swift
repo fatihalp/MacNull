@@ -5,6 +5,7 @@ import MacCleanKit
 @MainActor
 enum Main {
     static func main() {
+        EnglishLocale.enforce()
         let args = Array(CommandLine.arguments.dropFirst()).filter {
             !$0.hasPrefix("-psn_") && !$0.hasPrefix("-NS") && !$0.hasPrefix("-Apple")
         }

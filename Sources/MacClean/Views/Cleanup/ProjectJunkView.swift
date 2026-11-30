@@ -65,11 +65,11 @@ struct ProjectJunkView: View {
                         "Choose Custom Folder...",
                         systemImage: "folder.badge.plus"
                     )
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(.callout.weight(.medium))
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .padding(.bottom, 32)
+                .padding(.bottom, Spacing.section)
             }
         }
         .fileImporter(
@@ -88,36 +88,20 @@ struct ProjectJunkView: View {
 
     private var projectResultsList: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Button("Select All") {
-                    controller.selectedItems = Set(controller.items.map { URL(filePath: $0.path, directoryHint: .isDirectory) })
-                }
+            HStack(spacing: Spacing.medium) {
+                Button("Select All", action: controller.selectAll)
                 .buttonStyle(.bordered)
                 .controlSize(.small)
 
-                Button("Select Clean Git Repos") {
-                    let cleanURLs = controller.items.filter { item in
-                        guard let status = controller.gitStatuses[item.projectPath] else {
-                            return false
-                        }
-                        return !status.hasUnsavedWork
-                    }.map { URL(filePath: $0.path, directoryHint: .isDirectory) }
-                    controller.selectedItems = Set(cleanURLs)
-                }
+                Button("Select Clean Git Repos", action: controller.selectCleanGitRepositories)
                 .buttonStyle(.bordered)
                 .controlSize(.small)
 
-                Button("Select > 1 GB") {
-                    let largeURLs = controller.items.filter { $0.bytes >= 1_000_000_000 }
-                        .map { URL(filePath: $0.path, directoryHint: .isDirectory) }
-                    controller.selectedItems = Set(largeURLs)
-                }
+                Button("Select > 1 GB", action: controller.selectLargerThanOneGigabyte)
                 .buttonStyle(.bordered)
                 .controlSize(.small)
 
-                Button("Deselect All") {
-                    controller.selectedItems.removeAll()
-                }
+                Button("Deselect All", action: controller.deselectAll)
                 .buttonStyle(.bordered)
                 .controlSize(.small)
 
@@ -134,25 +118,25 @@ struct ProjectJunkView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, Spacing.large)
+            .padding(.vertical, Spacing.medium)
             .background(Color(nsColor: .underPageBackgroundColor))
 
             Divider()
 
             ScrollView {
-                LazyVStack(spacing: 2) {
+                LazyVStack(spacing: Spacing.hairline) {
                     ForEach(controller.items) { item in
                         projectRow(item)
                     }
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                .padding(.horizontal, Spacing.medium)
+                .padding(.vertical, Spacing.small)
             }
             .background(Color(nsColor: .controlBackgroundColor))
         }
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.1), lineWidth: 1)
         )
     }
@@ -163,7 +147,7 @@ struct ProjectJunkView: View {
         let gitStatus = controller.gitStatuses[item.projectPath]
         let projectName = (item.projectPath as NSString).lastPathComponent
         let folderName = (item.path as NSString).lastPathComponent
-        return HStack(spacing: 12) {
+        return HStack(spacing: Spacing.medium) {
             ReviewCheckbox(state: isSelected ? .on : .off) {
                 if isSelected {
                     controller.selectedItems.remove(itemURL)
@@ -175,18 +159,18 @@ struct ProjectJunkView: View {
             ReviewFileIcon(path: item.projectPath)
                 .frame(width: 28, height: 28)
 
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
+                HStack(spacing: Spacing.small) {
                     Text(projectName)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.body.weight(.semibold))
                         .lineLimit(1)
                     Text("> \(folderName)")
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(.system(.callout, design: .monospaced))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
                 Text(item.projectPath)
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -195,9 +179,9 @@ struct ProjectJunkView: View {
             Spacer(minLength: 8)
 
             Text(item.kind.label)
-                .font(.system(size: 10.5, weight: .medium))
+                .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 7)
+                .padding(.horizontal, Spacing.small)
                 .padding(.vertical, 2.5)
                 .background(Color.primary.opacity(0.06), in: Capsule())
 
@@ -206,13 +190,13 @@ struct ProjectJunkView: View {
             }
 
             Text(FileSizeFormatter.format(item.bytes))
-                .font(.system(size: 12.5, weight: .medium))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
                 .frame(width: 76, alignment: .trailing)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .padding(.horizontal, Spacing.medium)
+        .padding(.vertical, Spacing.small)
         .contentShape(Rectangle())
         .onTapGesture {
             if isSelected {
@@ -231,15 +215,15 @@ struct ProjectJunkView: View {
     @ViewBuilder
     private func gitBadge(_ status: GitRepoStatus) -> some View {
         let isWarning = status.hasUnsavedWork
-        HStack(spacing: 4) {
+        HStack(spacing: Spacing.xSmall) {
             Image(systemName: isWarning ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                .font(.system(size: 10))
+                .font(.caption)
             Text(gitStatusSummary(status))
-                .font(.system(size: 10.5, weight: .medium))
+                .font(.caption.weight(.medium))
                 .lineLimit(1)
         }
         .foregroundStyle(isWarning ? Color.orange : Color.green)
-        .padding(.horizontal, 7)
+        .padding(.horizontal, Spacing.small)
         .padding(.vertical, 2.5)
         .background((isWarning ? Color.orange : Color.green).opacity(0.12), in: Capsule())
         .help(

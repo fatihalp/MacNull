@@ -10,8 +10,7 @@ struct SettingsPageView: View {
     @AppStorage("showMenuBarWidget") private var showMenuBarWidget = true
     @AppStorage(MenuBarMetric.defaultsKey, store: SharedAppState.defaults) private var menuBarMetricRaw = MenuBarMetric.diskFree.rawValue
     @AppStorage("launchAtLogin") private var launchAtLogin = false
-    @AppStorage("removeBackgroundColors") private var removeBackgroundColors = false
-    @AppStorage(AppearanceManager.defaultsKey) private var appearanceRaw = AppearanceMode.light.rawValue
+    @AppStorage(AppearanceManager.defaultsKey) private var appearanceRaw = AppearanceMode.system.rawValue
     @State private var launcher = MenuBarLauncher.shared
     @State private var loginLauncher = LaunchAtLoginManager.shared
 
@@ -37,11 +36,11 @@ struct SettingsPageView: View {
         let updater = appState.selfUpdateController
 
         return Section {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .center, spacing: Spacing.medium) {
+                VStack(alignment: .leading, spacing: Spacing.hairline) {
                     Text(MCConstants.appName)
                         .font(.title2.weight(.semibold))
-                    HStack(spacing: 6) {
+                    HStack(spacing: Spacing.small) {
                         Text("Version \(MCConstants.appVersion)")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -111,8 +110,8 @@ struct SettingsPageView: View {
     private var generalSection: some View {
         Section("General") {
 
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: Spacing.medium) {
+                VStack(alignment: .leading, spacing: Spacing.hairline) {
                     Text("Launch at login")
                     Text("Open \(MCConstants.appName) automatically when you sign in to macOS. You can also manage this in System Settings -> General -> Login Items.")
                         .font(.caption)
@@ -140,8 +139,8 @@ struct SettingsPageView: View {
                     .font(.caption)
             }
 
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: Spacing.medium) {
+                VStack(alignment: .leading, spacing: Spacing.hairline) {
                     Text("Show \(MCConstants.appName) in the menu bar")
                     Text("Live CPU, memory, disk, battery, and network at the top of your screen. Click to expand the popover.")
                         .font(.caption)
@@ -166,7 +165,7 @@ struct SettingsPageView: View {
                     Text(metric.displayName).tag(metric.rawValue)
                 }
             } label: {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Spacing.hairline) {
                     Text("Menu bar display")
                     Text("Choose the compact value shown next to the app icon. Unavailable GPU or battery sensors appear as --.")
                     .font(.caption)
@@ -194,19 +193,6 @@ struct SettingsPageView: View {
             .onChange(of: appearanceRaw) { _, newValue in
                 AppearanceManager.apply(AppearanceMode(rawValue: newValue) ?? .system)
             }
-
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Remove background colors")
-                    Text("Replace module gradient backgrounds with a neutral dark color for better readability.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Toggle("Remove background colors", isOn: $removeBackgroundColors)
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-            }
         }
     }
 
@@ -222,7 +208,7 @@ struct SettingsPageView: View {
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(controller.excludedFolders, id: \.self) { path in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
                         Text(path)
                             .font(.system(.body, design: .monospaced))
                             .lineLimit(2)
@@ -269,22 +255,22 @@ struct SettingsPageView: View {
         Button {
             WorkspaceActions.open(url)
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: Spacing.medium) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
                         .fill(tint)
                         .frame(width: 28, height: 28)
                     Image(systemName: icon)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(.white)
                 }
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Spacing.hairline) {
                     Text(title)
                     Text(caption).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Image(systemName: "arrow.up.right")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
             .contentShape(Rectangle())

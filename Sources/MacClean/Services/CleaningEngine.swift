@@ -6,50 +6,28 @@ public actor CleaningEngine {
     public enum CleanMode: Sendable {
         case trash
         case permanent
-        case dryRun
     }
 
     public struct TrashedItem: Sendable, Equatable {
         public let originalURL: URL
         public let trashURL: URL
         public let bytes: UInt64
-
-        public init(originalURL: URL, trashURL: URL, bytes: UInt64) {
-            self.originalURL = originalURL
-            self.trashURL = trashURL
-            self.bytes = bytes
-        }
-    }
-
-    public struct CleanResult: Sendable {
-        public let removedCount: Int
-        public let freedBytes: UInt64
-        public let removedURLs: Set<URL>
-        public let errors: [CleanError]
-        public let skippedCount: Int
-
-        public let trashedItems: [TrashedItem]
-
-        public init(
-            removedCount: Int,
-            freedBytes: UInt64,
-            removedURLs: Set<URL>,
-            errors: [CleanError],
-            skippedCount: Int,
-            trashedItems: [TrashedItem] = []
-        ) {
-            self.removedCount = removedCount
-            self.freedBytes = freedBytes
-            self.removedURLs = removedURLs
-            self.errors = errors
-            self.skippedCount = skippedCount
-            self.trashedItems = trashedItems
-        }
     }
 
     public struct CleanError: Sendable {
         public let path: String
         public let error: String
+    }
+
+    public struct CleanResult: Sendable {
+        public var removedCount = 0
+        public var freedBytes: UInt64 = 0
+        public var removedURLs: Set<URL> = []
+        public var errors: [CleanError] = []
+        public var skippedCount = 0
+        public var trashedItems: [TrashedItem] = []
+
+        public static let empty = CleanResult()
     }
 
     public struct Progress: Sendable, Equatable {
@@ -61,7 +39,24 @@ public actor CleaningEngine {
         public var fraction: Double {
             totalItems > 0 ? Double(processedItems) / Double(totalItems) : 0
         }
+
+        func offset(processed: Int, removed: Int, freed: UInt64, total: Int) -> Progress {
+            Progress(
+                totalItems: total,
+                processedItems: processed + processedItems,
+                removedSoFar: removed + removedSoFar,
+                freedBytesSoFar: freed + freedBytesSoFar
+            )
+        }
     }
+
+    private enum RemovalOutcome {
+        case removed(trashURL: URL?)
+        case alreadyGone
+        case failed(String)
+    }
+
+    private static let chunkSize = 50
 
     private let safetyGuard = SafetyGuard()
     private let logger = Logger(subsystem: MCConstants.bundleIdentifier, category: "CleaningEngine")
@@ -70,228 +65,126 @@ public actor CleaningEngine {
 
     public func clean(
         items: [FileItem],
-        mode: CleanMode = .trash,
+        mode: CleanMode,
         onProgress: (@Sendable (Progress) -> Void)? = nil
     ) async -> CleanResult {
-
-        if items.count > MCConstants.maxTotalItemsPerCleanOperation {
-            let msg = "Operation exceeds limit of \(MCConstants.maxTotalItemsPerCleanOperation) items (attempted: \(items.count)). This usually indicates a scanner bug."
-            logger.error("\(msg, privacy: .public)")
-            return CleanResult(
-                removedCount: 0,
-                freedBytes: 0,
-                removedURLs: [],
-                errors: [CleanError(path: "validation", error: msg)],
-                skippedCount: items.count
-            )
+        guard items.count <= MCConstants.maxTotalItemsPerCleanOperation else {
+            let message = "Operation exceeds the limit of \(MCConstants.maxTotalItemsPerCleanOperation) items (attempted: \(items.count))."
+            logger.error("\(message, privacy: .public)")
+            return CleanResult(errors: [CleanError(path: "validation", error: message)], skippedCount: items.count)
         }
 
-        var removedCount = 0
-        var freedBytes: UInt64 = 0
-        var removedURLs = Set<URL>()
-        var errors: [CleanError] = []
-        var skippedCount = 0
-        var trashedItems: [TrashedItem] = []
-
-        let chunkSize = min(50, MCConstants.cleanChunkSize)
-        var startIndex = 0
-        var processedSoFar = 0
-        while startIndex < items.count {
+        var result = CleanResult()
+        var processed = 0
+        for chunkStart in stride(from: 0, to: items.count, by: Self.chunkSize) {
             if Task.isCancelled { break }
-            let endIndex = min(startIndex + chunkSize, items.count)
-            let chunk = Array(items[startIndex..<endIndex])
-            startIndex = endIndex
-
-            var chunkLogs: [String] = []
-            chunkLogs.reserveCapacity(chunk.count)
-            processChunk(
-                chunk, mode: mode,
-                removedCount: &removedCount,
-                freedBytes: &freedBytes,
-                removedURLs: &removedURLs,
-                errors: &errors,
-                skippedCount: &skippedCount,
-                trashedItems: &trashedItems,
-                logBuffer: &chunkLogs
-            )
-            flushLogLines(chunkLogs)
-            processedSoFar += chunk.count
-
+            let chunk = items[chunkStart..<min(chunkStart + Self.chunkSize, items.count)]
+            let timestamp = Date().formatted(.iso8601)
+            var logLines: [String] = []
+            for item in chunk {
+                if Task.isCancelled { break }
+                logLines.append(process(item, mode: mode, timestamp: timestamp, into: &result))
+            }
+            OperationLog.append(logLines)
+            processed += chunk.count
             onProgress?(Progress(
                 totalItems: items.count,
-                processedItems: processedSoFar,
-                removedSoFar: removedCount,
-                freedBytesSoFar: freedBytes
+                processedItems: processed,
+                removedSoFar: result.removedCount,
+                freedBytesSoFar: result.freedBytes
             ))
-
             await Task.yield()
         }
 
-        logger.info("Cleaning complete: \(removedCount) removed, \(freedBytes) bytes freed, \(errors.count) errors")
-
-        return CleanResult(
-            removedCount: removedCount,
-            freedBytes: freedBytes,
-            removedURLs: removedURLs,
-            errors: errors,
-            skippedCount: skippedCount,
-            trashedItems: trashedItems
-        )
+        logger.info("Cleaning complete: \(result.removedCount) removed, \(result.freedBytes) bytes freed, \(result.errors.count) errors")
+        return result
     }
 
-    private func processChunk(
-        _ chunk: [FileItem],
-        mode: CleanMode,
-        removedCount: inout Int,
-        freedBytes: inout UInt64,
-        removedURLs: inout Set<URL>,
-        errors: inout [CleanError],
-        skippedCount: inout Int,
-        trashedItems: inout [TrashedItem],
-        logBuffer: inout [String]
-    ) {
-        let timestamp = Date().formatted(.iso8601)
-        for item in chunk {
-            if Task.isCancelled { break }
+    private func process(_ item: FileItem, mode: CleanMode, timestamp: String, into result: inout CleanResult) -> String {
+        let path = item.url.path(percentEncoded: false)
+        do {
+            try safetyGuard.validatePath(item.url)
+        } catch {
+            result.skippedCount += 1
+            result.errors.append(CleanError(path: path, error: error.localizedDescription))
+            return "\(timestamp) [BLOCKED] \(path) - \(error.localizedDescription)\n"
+        }
 
-            do {
-                try safetyGuard.validatePath(item.url)
-            } catch {
-                skippedCount += 1
-                errors.append(CleanError(
-                    path: item.url.path(percentEncoded: false),
-                    error: error.localizedDescription
-                ))
-                continue
+        let bytes = item.size > 0 || !item.isDirectory ? item.size : DirectorySizing.allocatedSize(of: item.url)
+        let movesToTrash = mode == .trash && !SafetyGuard.isInTrash(item.url)
+
+        switch Self.remove(item.url, movingToTrash: movesToTrash) {
+        case .removed(let trashURL):
+            result.removedCount += 1
+            result.freedBytes += bytes
+            result.removedURLs.insert(item.url)
+            if let trashURL {
+                result.trashedItems.append(TrashedItem(originalURL: item.url, trashURL: trashURL, bytes: bytes))
             }
+            return "\(timestamp) [REMOVED] \(path) (\(FileSizeFormatter.format(bytes)))\n"
+        case .alreadyGone:
+            result.skippedCount += 1
+            return "\(timestamp) [SKIP] \(path) - already gone\n"
+        case .failed(let message):
+            result.errors.append(CleanError(path: path, error: message))
+            return "\(timestamp) [ERROR] \(path) - \(message)\n"
+        }
+    }
 
-            let realSize: UInt64 = item.size > 0
-                ? item.size
-                : (item.isDirectory ? DirectorySizing.allocatedSize(of: item.url) : item.size)
-
-            switch mode {
-            case .dryRun:
-                removedCount += 1
-                freedBytes += realSize
-                removedURLs.insert(item.url)
-                logBuffer.append(Self.formatOperationLog(timestamp: timestamp, path: item.url, size: realSize, dryRun: true))
-
-            case .trash where SafetyGuard.isInTrash(item.url):
-                do {
-                    try FileManager.default.removeItem(at: item.url)
-                    removedCount += 1
-                    freedBytes += realSize
-                    removedURLs.insert(item.url)
-                    logBuffer.append(Self.formatOperationLog(timestamp: timestamp, path: item.url, size: realSize, dryRun: false))
-                } catch let nsError as NSError where Self.isBenignMissingFile(nsError) {
-                    skippedCount += 1
-                    logBuffer.append("\(timestamp) [SKIP] \(item.url.path(percentEncoded: false)) - already gone\n")
-                } catch {
-                    let msg = error.localizedDescription
-                    errors.append(CleanError(
-                        path: item.url.path(percentEncoded: false), error: msg
-                    ))
-                    logBuffer.append("\(timestamp) [ERROR] \(item.url.path(percentEncoded: false)) - \(msg)\n")
-                }
-
-            case .trash:
-                do {
-                    var resulting: NSURL?
-                    try FileManager.default.trashItem(at: item.url, resultingItemURL: &resulting)
-                    removedCount += 1
-                    freedBytes += realSize
-                    removedURLs.insert(item.url)
-                    if let trashURL = resulting as URL? {
-                        trashedItems.append(
-                            TrashedItem(originalURL: item.url, trashURL: trashURL, bytes: realSize)
-                        )
-                    }
-                    logBuffer.append(Self.formatOperationLog(timestamp: timestamp, path: item.url, size: realSize, dryRun: false))
-                } catch let nsError as NSError where Self.isBenignMissingFile(nsError) {
-                    skippedCount += 1
-                    logBuffer.append("\(timestamp) [SKIP] \(item.url.path(percentEncoded: false)) - already gone\n")
-                } catch {
-                    let msg = error.localizedDescription
-                    errors.append(CleanError(
-                        path: item.url.path(percentEncoded: false), error: msg
-                    ))
-                    logBuffer.append("\(timestamp) [ERROR] \(item.url.path(percentEncoded: false)) - \(msg)\n")
-                }
-
-            case .permanent:
-                do {
-                    try FileManager.default.removeItem(at: item.url)
-                    removedCount += 1
-                    freedBytes += realSize
-                    removedURLs.insert(item.url)
-                    logBuffer.append(Self.formatOperationLog(timestamp: timestamp, path: item.url, size: realSize, dryRun: false))
-                } catch let nsError as NSError where Self.isBenignMissingFile(nsError) {
-                    skippedCount += 1
-                    logBuffer.append("\(timestamp) [SKIP] \(item.url.path(percentEncoded: false)) - already gone\n")
-                } catch {
-                    let msg = error.localizedDescription
-                    errors.append(CleanError(
-                        path: item.url.path(percentEncoded: false), error: msg
-                    ))
-                    logBuffer.append("\(timestamp) [ERROR] \(item.url.path(percentEncoded: false)) - \(msg)\n")
-                }
+    private static func remove(_ url: URL, movingToTrash: Bool) -> RemovalOutcome {
+        do {
+            if movingToTrash {
+                var resultingURL: NSURL?
+                try FileManager.default.trashItem(at: url, resultingItemURL: &resultingURL)
+                return .removed(trashURL: resultingURL as URL?)
             }
+            try FileManager.default.removeItem(at: url)
+            return .removed(trashURL: nil)
+        } catch let error as NSError where isMissingFile(error) {
+            return .alreadyGone
+        } catch {
+            return .failed(error.localizedDescription)
         }
     }
 
-    private static func formatOperationLog(timestamp: String, path: URL, size: UInt64, dryRun: Bool) -> String {
-        let sizeStr = FileSizeFormatter.format(size)
-        let prefix = dryRun ? "[DRY-RUN]" : "[REMOVED]"
-        return "\(timestamp) \(prefix) \(path.path(percentEncoded: false)) (\(sizeStr))\n"
-    }
-
-    private static func isBenignMissingFile(_ error: NSError) -> Bool {
-        if error.domain == NSCocoaErrorDomain &&
-           (error.code == NSFileNoSuchFileError ||
-            error.code == NSFileReadNoSuchFileError) {
-            return true
+    private static func isMissingFile(_ error: NSError) -> Bool {
+        switch (error.domain, error.code) {
+        case (NSCocoaErrorDomain, NSFileNoSuchFileError), (NSCocoaErrorDomain, NSFileReadNoSuchFileError):
+            true
+        case (NSPOSIXErrorDomain, Int(ENOENT)):
+            true
+        default:
+            false
         }
-        if error.domain == NSPOSIXErrorDomain && error.code == Int(ENOENT) {
-            return true
-        }
-        return false
     }
+}
 
-    private nonisolated func flushLogLines(_ lines: [String]) {
-        guard !lines.isEmpty else { return }
-        let fm = FileManager.default
-        let logDir = MCConstants.operationLogDir
+enum OperationLog {
+    static func append(_ lines: [String]) {
+        guard !lines.isEmpty, let data = lines.joined().data(using: .utf8) else { return }
+        let fileManager = FileManager.default
         let logFile = MCConstants.operationLogFile
-
-        if !fm.fileExists(atPath: logDir.path(percentEncoded: false)) {
-            try? fm.createDirectory(at: logDir, withIntermediateDirectories: true)
-        }
-
-        let payload = lines.joined()
-        guard let data = payload.data(using: .utf8) else { return }
-        if fm.fileExists(atPath: logFile.path(percentEncoded: false)) {
-            if let handle = try? FileHandle(forWritingTo: logFile) {
-                defer { try? handle.close() }
-                _ = try? handle.seekToEnd()
-                try? handle.write(contentsOf: data)
-            }
-        } else {
+        try? fileManager.createDirectory(at: MCConstants.operationLogDir, withIntermediateDirectories: true)
+        guard fileManager.fileExists(atPath: logFile.path(percentEncoded: false)) else {
             try? data.write(to: logFile)
+            return
         }
+        guard let handle = try? FileHandle(forWritingTo: logFile) else { return }
+        defer { try? handle.close() }
+        _ = try? handle.seekToEnd()
+        try? handle.write(contentsOf: data)
     }
 }
 
 public extension CleaningEngine.CleanResult {
     func summary(selectedCount: Int) -> CleanSummary {
-        let trashed = trashedItems.count
-        let permanent = max(0, removedCount - trashed)
-        return CleanSummary(
+        CleanSummary(
             selectedCount: selectedCount,
             removedCount: removedCount,
             freedBytes: freedBytes,
             errorMessages: errors.map(\.error),
-            trashedCount: trashed,
-            permanentlyDeletedCount: permanent
+            trashedCount: trashedItems.count,
+            permanentlyDeletedCount: max(0, removedCount - trashedItems.count)
         )
     }
 

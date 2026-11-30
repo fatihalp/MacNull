@@ -39,7 +39,7 @@ struct OnboardingFlowView: View {
             }
             .id(controller.step)
             .transition(.opacity)
-            .padding(40)
+            .padding(Spacing.page)
         }
         .animation(.easeInOut(duration: 0.3), value: controller.step)
         .onChange(of: appState.smartScanController.scanState.phaseKey) { controller.scanStateChanged() }

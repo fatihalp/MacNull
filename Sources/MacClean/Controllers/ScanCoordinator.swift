@@ -59,6 +59,7 @@ public final class ScanCoordinator {
             guard let self else { return }
 
             var results: [ModuleScanResult] = []
+            var claims = ScanPathClaims()
             let totalModules = modulesToScan.count
             var runningBaseFiles = 0
             var runningBaseBytes: UInt64 = 0
@@ -103,7 +104,7 @@ public final class ScanCoordinator {
                 let moduleResult = ModuleScanResult(
                     moduleID: module.id,
                     moduleName: module.name,
-                    categories: rawResults,
+                    categories: claims.claim(rawResults),
                     scanDuration: duration
                 )
                 results.append(moduleResult)

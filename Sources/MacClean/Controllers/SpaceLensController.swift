@@ -324,12 +324,6 @@ final class SpaceLensController {
         syncCurrentNode()
     }
 
-    func goHome() {
-        guard nav.canGoUp else { return }
-        nav.home()
-        syncCurrentNode()
-    }
-
     func navigate(to url: URL) {
         nav.navigate(to: url)
         syncCurrentNode()

@@ -7,45 +7,45 @@ struct ShredderView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Spacing.xSmall) {
                     Text("Shredder")
-                        .font(.system(size: 24, weight: .bold))
+                        .font(.title.weight(.bold))
                         .foregroundStyle(.primary)
                     Text("Securely erase files beyond recovery")
-                        .font(.system(size: 13))
+                        .font(.body)
                         .foregroundStyle(.primary.opacity(0.7))
                 }
                 Spacer()
             }
-            .padding(20)
+            .padding(Spacing.xLarge)
 
             Spacer()
 
             if let result = controller.result {
-                VStack(spacing: 16) {
+                VStack(spacing: Spacing.large) {
                     Image(systemName: result.errors.isEmpty
                           ? "checkmark.circle.fill"
                           : "exclamationmark.triangle.fill")
-                        .font(.system(size: 50))
+                        .font(.system(size: SymbolSize.hero))
                         .foregroundStyle(result.errors.isEmpty ? Color.primary : Color.orange)
                     Text("\(result.erasedCount) files erased")
                         .font(.headline)
                         .foregroundStyle(.primary)
                     Text(FileSizeFormatter.format(result.totalSize))
-                        .font(.system(size: 14))
+                        .font(.title3)
                         .foregroundStyle(.primary.opacity(0.7))
 
                     if let firstError = result.errors.first?.1 {
                         Text(firstError)
-                            .font(.system(size: 13))
+                            .font(.body)
                             .foregroundStyle(.primary.opacity(0.75))
                             .multilineTextAlignment(.center)
-                            .padding(.horizontal, 40)
+                            .padding(.horizontal, Spacing.page)
                             .textSelection(.enabled)
 
                         if result.errors.count > 1 {
                             Text("And \(result.errors.count - 1) more error\(result.errors.count == 2 ? "" : "s")")
-                                .font(.system(size: 12))
+                                .font(.callout)
                                 .foregroundStyle(.primary.opacity(0.6))
                         }
                     }
@@ -62,13 +62,13 @@ struct ShredderView: View {
                     .foregroundStyle(.primary)
                     .tint(.primary)
             } else if controller.filesToShred.isEmpty {
-                VStack(spacing: 20) {
+                VStack(spacing: Spacing.xLarge) {
                     Image(systemName: "scissors")
-                        .font(.system(size: 50))
+                        .font(.system(size: SymbolSize.hero))
                         .foregroundStyle(.primary.opacity(0.5))
 
                     Text("Drop files here to shred them")
-                        .font(.system(size: 16))
+                        .font(.title2)
                         .foregroundStyle(.primary.opacity(0.6))
 
                     Button("Select Files") {
@@ -87,10 +87,10 @@ struct ShredderView: View {
 
                     .labelsHidden()
                     .frame(width: 360)
-                    .padding(.top, 8)
+                    .padding(.top, Spacing.small)
                 }
             } else {
-                VStack(spacing: 16) {
+                VStack(spacing: Spacing.large) {
                     Text("\(controller.filesToShred.count) files selected")
                         .font(.headline)
                         .foregroundStyle(.primary)
@@ -112,13 +112,13 @@ struct ShredderView: View {
                     }
                     .listStyle(.inset)
                     .frame(maxHeight: 200)
-                    .background(Color.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .background(Surface.content)
+                    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.medium))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 8)
+                        RoundedRectangle(cornerRadius: CornerRadius.medium)
                             .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
                     )
-                    .padding(.horizontal, 40)
+                    .padding(.horizontal, Spacing.page)
 
                     Button("Shred") {
                         controller.shred()

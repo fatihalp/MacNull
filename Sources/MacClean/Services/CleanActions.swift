@@ -65,57 +65,30 @@ public enum CleanActions {
             freedBytesSoFar: 0
         ))
 
-        let permanentResult: CleaningEngine.CleanResult
-        if permanentItems.isEmpty {
-            permanentResult = CleaningEngine.CleanResult(
-                removedCount: 0, freedBytes: 0, removedURLs: [],
-                errors: [], skippedCount: 0
-            )
-        } else {
-            permanentResult = await engine.clean(
-                items: permanentItems,
-                mode: .permanent,
-                onProgress: { progress in
-                    onProgress?(CleaningEngine.Progress(
-                        totalItems: totalItemsCount,
-                        processedItems: progress.processedItems,
-                        removedSoFar: progress.removedSoFar,
-                        freedBytesSoFar: progress.freedBytesSoFar
-                    ))
-                }
-            )
-        }
-
-        let trashResult: CleaningEngine.CleanResult
-        if trashItems.isEmpty || Task.isCancelled {
-            trashResult = CleaningEngine.CleanResult(
-                removedCount: 0, freedBytes: 0, removedURLs: [],
-                errors: [], skippedCount: 0
-            )
-        } else {
-            let baseProcessed = permanentItems.count
-            let baseRemoved = permanentResult.removedCount
-            let baseFreed = permanentResult.freedBytes
-            trashResult = await engine.clean(
-                items: trashItems,
-                mode: .trash,
-                onProgress: { progress in
-                    onProgress?(CleaningEngine.Progress(
-                        totalItems: totalItemsCount,
-                        processedItems: baseProcessed + progress.processedItems,
-                        removedSoFar: baseRemoved + progress.removedSoFar,
-                        freedBytesSoFar: baseFreed + progress.freedBytesSoFar
-                    ))
-                }
-            )
-        }
-
-        let deleteResult = permanentResult.merging(trashResult)
-        let skipped = CleaningEngine.CleanResult(
-            removedCount: 0, freedBytes: 0, removedURLs: [],
-            errors: busyErrors, skippedCount: busyErrors.count
+        let permanentResult = permanentItems.isEmpty ? .empty : await engine.clean(
+            items: permanentItems,
+            mode: .permanent,
+            onProgress: { progress in
+                onProgress?(progress.offset(processed: 0, removed: 0, freed: 0, total: totalItemsCount))
+            }
         )
-        let merged = deleteResult.merging(skipped)
+
+        let processedBeforeTrash = permanentItems.count
+        let trashResult = trashItems.isEmpty || Task.isCancelled ? .empty : await engine.clean(
+            items: trashItems,
+            mode: .trash,
+            onProgress: { progress in
+                onProgress?(progress.offset(
+                    processed: processedBeforeTrash,
+                    removed: permanentResult.removedCount,
+                    freed: permanentResult.freedBytes,
+                    total: totalItemsCount
+                ))
+            }
+        )
+
+        let busyResult = CleaningEngine.CleanResult(errors: busyErrors, skippedCount: busyErrors.count)
+        let merged = permanentResult.merging(trashResult).merging(busyResult)
         CleanHistoryRecorder.record(trashedItems: merged.trashedItems)
         await MainActor.run { NotificationCenter.default.post(name: .cleanCompleted, object: nil) }
         if Task.isCancelled {
@@ -129,12 +102,7 @@ public enum CleanActions {
     private static func thinSelectedBinaries(
         _ items: [FileItem]
     ) async -> CleaningEngine.CleanResult {
-        guard !items.isEmpty else {
-            return CleaningEngine.CleanResult(
-                removedCount: 0, freedBytes: 0, removedURLs: [],
-                errors: [], skippedCount: 0
-            )
-        }
+        guard !items.isEmpty else { return .empty }
         let op = ThinAppBundleOperation()
         let targetArch = BundleHostInfo.current.hostArch
         var bundleCount = 0
@@ -167,8 +135,7 @@ public enum CleanActions {
             removedCount: bundleCount,
             freedBytes: savedBytes,
             removedURLs: removedURLs,
-            errors: errors,
-            skippedCount: 0
+            errors: errors
         )
     }
 

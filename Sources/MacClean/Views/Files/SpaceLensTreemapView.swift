@@ -141,10 +141,10 @@ struct SpaceLensTreemapView: View {
     @ViewBuilder
     private func tileLabel(node: TreemapNode, width: CGFloat, height: CGFloat, share: Double) -> some View {
         if width >= 110 && height >= 64 {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 5) {
+            VStack(alignment: .leading, spacing: Spacing.xSmall) {
+                HStack(spacing: Spacing.xSmall) {
                     Image(systemName: node.isDirectory ? "folder.fill" : "doc.fill")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.white.opacity(0.9))
                     Text(node.name)
                         .font(.system(size: min(14, max(11, width / 16)), weight: .semibold))
@@ -154,38 +154,38 @@ struct SpaceLensTreemapView: View {
                     Spacer(minLength: 0)
                 }
                 Spacer(minLength: 0)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
                     Text(node.formattedSize)
                         .font(.system(size: min(13, max(10, width / 18)), weight: .bold))
                         .monospacedDigit()
                         .foregroundStyle(.white)
                     if width >= 145 && share >= 0.01 {
                         Text(String(format: "%.1f%%", share * 100))
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.caption.weight(.semibold))
                             .monospacedDigit()
                             .foregroundStyle(.white.opacity(0.9))
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 2)
+                            .padding(.horizontal, Spacing.xSmall)
+                            .padding(.vertical, Spacing.hairline)
                             .background(.black.opacity(0.20), in: Capsule())
                     }
                     Spacer(minLength: 0)
                 }
             }
-            .padding(10)
+            .padding(Spacing.medium)
         } else if width >= 64 && height >= 36 {
-            VStack(spacing: 2) {
+            VStack(spacing: Spacing.hairline) {
                 Text(node.name)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Text(node.formattedSize)
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.caption.weight(.medium))
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.88))
                     .lineLimit(1)
             }
-            .padding(6)
+            .padding(Spacing.small)
         }
     }
 

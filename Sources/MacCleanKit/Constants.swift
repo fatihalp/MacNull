@@ -8,10 +8,9 @@ public enum MCConstants {
 
     public static let teamIdentifier = "H3XLS95QV4"
 
+
+
     public static let maxFilesPerOperation = 10_000
-
-    public static let cleanChunkSize = 5_000
-
     public static let maxTotalItemsPerCleanOperation = 500_000
 
     public static let cleanConfirmationThreshold = 50_000
@@ -225,7 +224,6 @@ public enum MCConstants {
             userAppSupport.appending(path: "Google/Chrome/Default/GPUCache"),
             userAppSupport.appending(path: "Google/Chrome/Default/DawnWebGPUCache"),
             userAppSupport.appending(path: "Google/Chrome/Default/DawnGraphiteCache"),
-            userAppSupport.appending(path: "Google/Chrome/Default/File System"),
             userAppSupport.appending(path: "Google/Chrome/OptGuideOnDeviceModel"),
             userAppSupport.appending(path: "Google/Chrome/optimization_guide_model_store"),
             userAppSupport.appending(path: "Google/Chrome/component_crx_cache"),
@@ -288,7 +286,6 @@ public enum MCConstants {
                 home.appending(path: ".gemini/antigravity/brain"),
                 home.appending(path: ".gemini/antigravity/cache"),
                 home.appending(path: ".gemini/antigravity/crashes"),
-                home.appending(path: ".gemini/antigravity/scratch"),
                 home.appending(path: ".gemini/antigravity/daemon"),
                 home.appending(path: ".gemini/antigravity/conversation_summaries.db"),
                 home.appending(path: ".gemini/antigravity/conversation_summaries.db-wal"),
@@ -309,17 +306,11 @@ public enum MCConstants {
                 home.appending(path: ".codex/thread_history_1.sqlite"),
                 home.appending(path: ".codex/thread_history_1.sqlite-wal"),
                 home.appending(path: ".codex/thread_history_1.sqlite-shm"),
-                home.appending(path: ".codex/computer-use"),
                 home.appending(path: ".codex/logs_2.sqlite"),
                 home.appending(path: ".codex/logs_2.sqlite-wal"),
                 home.appending(path: ".codex/logs_2.sqlite-shm"),
-                home.appending(path: ".codex/queue_1.sqlite"),
-                home.appending(path: ".codex/queue_1.sqlite-wal"),
-                home.appending(path: ".codex/queue_1.sqlite-shm"),
-                home.appending(path: ".codex/worktrees"),
                 home.appending(path: ".codex/visualizations"),
                 home.appending(path: ".codex/shell_snapshots"),
-                home.appending(path: ".codex/attachments"),
                 home.appending(path: ".codex/ambient-suggestions"),
                 home.appending(path: ".codex/browser"),
                 home.appending(path: ".codex/tmp"),
@@ -328,7 +319,6 @@ public enum MCConstants {
                 home.appending(path: ".codex/telemetry"),
                 home.appending(path: ".codex/plugins/cache"),
                 home.appending(path: ".codex/plugins/.remote-plugin-install-staging"),
-                home.appending(path: ".codex/sqlite"),
                 home.appending(path: ".cache/codex-runtimes"),
                 home.appending(path: ".cache/puppeteer"),
                 userAppSupport.appending(path: "Codex/component_crx_cache"),
@@ -346,9 +336,7 @@ public enum MCConstants {
                 home.appending(path: ".claude/paste-cache"),
                 home.appending(path: ".claude/shell-snapshots"),
                 home.appending(path: ".claude/telemetry"),
-                home.appending(path: ".claude/uploads"),
                 home.appending(path: ".claude/file-history"),
-                home.appending(path: ".claude/backups"),
                 home.appending(path: ".cache/claude"),
                 userAppSupport.appending(path: "Claude/Shared Dictionary"),
                 userAppSupport.appending(path: "Claude/claude-code-sessions"),
@@ -412,6 +400,14 @@ public enum MCConstants {
             userCaches.appending(path: "JetBrains"),
             userCaches.appending(path: "us.zoom.xos"),
             userCaches.appending(path: "com.spotify.client"),
+            composerCache,
+            safariCache,
+            chromeCache.deletingLastPathComponent(),
+            firefoxCache.deletingLastPathComponent(),
+            userCaches.appending(path: "company.thebrowser.Browser"),
+            userCaches.appending(path: "Microsoft Edge"),
+            userCaches.appending(path: "com.operasoftware.Opera"),
+            userCaches.appending(path: "Vivaldi"),
         ]
     }
 

@@ -9,12 +9,12 @@ struct MaintenanceView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Spacing.xSmall) {
                     Text("Maintenance Tasks")
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.title.weight(.bold))
                         .foregroundStyle(.primary)
                     Text("Your macOS does a pretty good job of self-care, but there's always room for more. Run recommended maintenance tasks to bring your Mac to its max.")
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -24,17 +24,17 @@ struct MaintenanceView: View {
                     .tint(Color(nsColor: .systemBlue))
                     .controlSize(.regular)
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 16)
+            .padding(.horizontal, Spacing.xxLarge)
+            .padding(.vertical, Spacing.large)
 
             ScrollView {
-                LazyVStack(spacing: 8) {
+                LazyVStack(spacing: Spacing.small) {
                     ForEach(MaintenanceTask.allCases) { task in
                         taskRow(task)
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
+                .padding(.horizontal, Spacing.xLarge)
+                .padding(.bottom, Spacing.xLarge)
             }
         }
         .alert(
@@ -59,39 +59,39 @@ struct MaintenanceView: View {
     }
 
     private func taskRow(_ task: MaintenanceTask) -> some View {
-        HStack(spacing: 14) {
+        HStack(spacing: Spacing.large) {
             ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                     .fill(task.severity == .advanced ? Color.orange.opacity(0.15) : Color(nsColor: .systemOrange).opacity(0.12))
                     .frame(width: 34, height: 34)
                 Image(systemName: task.icon)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(task.severity == .advanced ? Color.orange : Color(nsColor: .systemOrange))
             }
 
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
+                HStack(spacing: Spacing.small) {
                     Text(task.title)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.body.weight(.medium))
                         .foregroundStyle(.primary)
                     if task.severity == .advanced {
                         Text("ADVANCED")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.caption.weight(.bold))
                             .foregroundStyle(.orange)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1)
+                            .padding(.horizontal, Spacing.xSmall)
+                            .padding(.vertical, Spacing.hairline)
                             .background(Color.orange.opacity(0.15))
-                            .clipShape(RoundedRectangle(cornerRadius: 3))
+                            .clipShape(RoundedRectangle(cornerRadius: CornerRadius.small))
                     }
                 }
                 if case .failed(let message) = controller.taskStates[task] {
                     Text(message)
-                        .font(.system(size: 11))
+                        .font(.subheadline)
                         .foregroundStyle(Color.orange.opacity(0.8))
                         .lineLimit(2)
                 } else {
                     Text(task.description)
-                        .font(.system(size: 11.5))
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -107,7 +107,7 @@ struct MaintenanceView: View {
                 Image(systemName: task.severity == .advanced
                       ? "exclamationmark.triangle.fill"
                       : "play.circle.fill")
-                    .font(.system(size: 20))
+                    .font(.title)
                     .foregroundStyle(task.severity == .advanced
                                      ? Color.orange.opacity(0.85)
                                      : Color(nsColor: .systemBlue))
@@ -118,12 +118,12 @@ struct MaintenanceView: View {
                   ? "Has multi-hour side effects - opens a confirmation"
                   : "Run this task")
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, Spacing.large)
+        .padding(.vertical, Spacing.medium)
         .background(Color(nsColor: .controlBackgroundColor).opacity(0.35))
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                 .strokeBorder(Color(nsColor: .separatorColor).opacity(0.35), lineWidth: 0.5)
         )
     }

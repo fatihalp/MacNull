@@ -194,15 +194,17 @@ public enum CLIRunner {
             modules.append(ProjectJunkModule())
         }
 
-        if let target = config.targetModule {
+        if let target = config.targetModule.map(normalizedModuleKey) {
             modules = modules.filter {
-                $0.id.lowercased() == target ||
-                $0.name.lowercased() == target ||
-                $0.id.replacingOccurrences(of: "_", with: "").lowercased() == target
+                normalizedModuleKey($0.id) == target || normalizedModuleKey($0.name) == target
             }
         }
 
         return modules
+    }
+
+    private static func normalizedModuleKey(_ value: String) -> String {
+        value.lowercased().filter { $0.isLetter || $0.isNumber }
     }
 
     private static func runScan(config: CLIConfig) async -> [ModuleScanResult] {
@@ -212,6 +214,7 @@ public enum CLIRunner {
         }
 
         var results: [ModuleScanResult] = []
+        var claims = ScanPathClaims()
         let startTime = Date()
 
         for (index, module) in modules.enumerated() {
@@ -225,7 +228,7 @@ public enum CLIRunner {
             let modResult = ModuleScanResult(
                 moduleID: module.id,
                 moduleName: module.name,
-                categories: scanResults,
+                categories: claims.claim(scanResults),
                 scanDuration: duration
             )
             results.append(modResult)
@@ -240,13 +243,19 @@ public enum CLIRunner {
             for m in results {
                 var catsJson: [[String: Any]] = []
                 for c in m.categories {
-                    catsJson.append([
+                    var categoryJson: [String: Any] = [
                         "name": c.category.displayName,
                         "key": c.category.rawValue,
                         "file_count": c.fileCount,
                         "total_bytes": c.totalSize,
                         "formatted_size": c.formattedSize
-                    ])
+                    ]
+                    if config.isVerbose {
+                        categoryJson["items"] = c.items
+                            .sorted { $0.size > $1.size }
+                            .map { ["path": $0.url.path, "bytes": $0.size] as [String: Any] }
+                    }
+                    catsJson.append(categoryJson)
                 }
                 modulesJson.append([
                     "id": m.moduleID,

@@ -49,7 +49,7 @@ final class DiskHogsController {
         isWorking = true
         defer { isWorking = false }
         let results = await client.pruneDocker(selection: selection)
-        statusLines = results.map { DiskHogsText.statusLine(name: $0.name, outcome: $0.outcome, success: DiskHogsText.pruned) }
+        statusLines = results.map { $0.outcome.statusLine(name: $0.name, success: "Pruned") }
         selectedDocker = []
         if Task.isCancelled { return }
         dockerState = await client.dockerState()
@@ -60,7 +60,7 @@ final class DiskHogsController {
         isWorking = true
         defer { isWorking = false }
         let results = await client.deleteSimulators(devices: devices, runtimes: runtimes)
-        statusLines = results.map { DiskHogsText.statusLine(name: $0.name, outcome: $0.outcome, success: DiskHogsText.deleted) }
+        statusLines = results.map { $0.outcome.statusLine(name: $0.name, success: "Deleted") }
         selectedSim = []
         if Task.isCancelled { return }
         let refreshed = await client.simulators()

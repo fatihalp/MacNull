@@ -8,12 +8,12 @@ struct WiFiNetworksView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Spacing.xSmall) {
                     Text("Saved Wi-Fi")
-                        .font(.system(size: 22, weight: .bold))
+                        .font(.title.weight(.bold))
                         .foregroundStyle(.primary)
                     Text("Remove saved networks you no longer use to shrink your tracking surface. Administrator access is required.")
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(.primary.opacity(0.6))
                 }
                 Spacer()
@@ -32,29 +32,29 @@ struct WiFiNetworksView: View {
                 .tint(.red)
                 .disabled(controller.selected.isEmpty || controller.isLoading || controller.isForgetting)
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 16)
+            .padding(.horizontal, Spacing.xxLarge)
+            .padding(.vertical, Spacing.large)
 
             Group {
                 if controller.isLoading {
-                    VStack(spacing: 12) {
+                    VStack(spacing: Spacing.medium) {
                         Spacer()
                         ProgressView()
                             .controlSize(.large)
                             .tint(.primary)
                         Text("Reading saved networks...")
-                            .font(.system(size: 13))
+                            .font(.body)
                             .foregroundStyle(.primary.opacity(0.6))
                         Spacer()
                     }
                 } else if let errorMessage = controller.errorMessage, controller.networks.isEmpty {
-                    VStack(spacing: 8) {
+                    VStack(spacing: Spacing.small) {
                         Spacer()
                         Text(errorMessage)
-                            .font(.system(size: 13))
+                            .font(.body)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
-                            .padding(.horizontal, 32)
+                            .padding(.horizontal, Spacing.section)
                         Spacer()
                     }
                 } else if controller.networks.isEmpty {
@@ -62,12 +62,12 @@ struct WiFiNetworksView: View {
                         Spacer()
                         Text("No saved Wi-Fi networks")
                             .foregroundStyle(.primary.opacity(0.4))
-                            .font(.system(size: 13))
+                            .font(.body)
                         Spacer()
                     }
                 } else {
                     List(controller.networks) { net in
-                        HStack(spacing: 10) {
+                        HStack(spacing: Spacing.medium) {
                             Toggle("", isOn: Binding(
                                 get: { controller.selected.contains(net.id) },
                                 set: { on in
@@ -80,30 +80,30 @@ struct WiFiNetworksView: View {
 
                             Image(systemName: "wifi")
                                 .foregroundStyle(.secondary)
-                                .font(.system(size: 12))
+                                .font(.callout)
 
-                            VStack(alignment: .leading, spacing: 1) {
+                            VStack(alignment: .leading, spacing: Spacing.hairline) {
                                 Text(net.ssid)
-                                    .font(.system(size: 13, weight: .medium))
+                                    .font(.body.weight(.medium))
                                 Text(net.device)
-                                    .font(.system(size: 11))
+                                    .font(.subheadline)
                                     .foregroundStyle(.tertiary)
                             }
                             Spacer()
                         }
-                        .padding(.vertical, 2)
+                        .padding(.vertical, Spacing.hairline)
                     }
                     .listStyle(.inset)
                 }
             }
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .background(Surface.content)
+            .clipShape(RoundedRectangle(cornerRadius: CornerRadius.large))
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: CornerRadius.large)
                     .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
             )
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .padding(.horizontal, Spacing.xLarge)
+            .padding(.bottom, Spacing.xLarge)
         }
         .task { await controller.reload() }
         .respondsToModuleShortcuts(onScan: { Task { await controller.reload() } }, canScan: !controller.isLoading && !controller.isForgetting)

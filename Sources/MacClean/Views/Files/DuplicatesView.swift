@@ -56,7 +56,7 @@ struct DuplicatesView: View {
                     onReset: reset,
                     resultsContent: {
                         AnyView(
-                            VStack(spacing: 12) {
+                            VStack(spacing: Spacing.medium) {
                                 Picker("", selection: $actionMode) {
                                     Text("Remove duplicates")
                                         .tag(DuplicatesActionMode.remove)
@@ -65,15 +65,15 @@ struct DuplicatesView: View {
                                 }
                                 .pickerStyle(.segmented)
                                 .labelsHidden()
-                                .padding(.horizontal, 20)
+                                .padding(.horizontal, Spacing.xLarge)
 
                                 Text(actionMode == .consolidate
                                     ? "Selected copies stay in place as clones. Only the wasted duplicate space is freed, nothing is deleted."
                                     : "Selected copies move to the Trash, one original is kept per group.")
-                                    .font(.system(size: 12))
+                                    .font(.callout)
                                     .foregroundStyle(.primary.opacity(0.6))
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, 20)
+                                    .padding(.horizontal, Spacing.xLarge)
 
                                 DuplicateGroupsList(
                                     groups: controller.displayGroups,
@@ -125,31 +125,31 @@ struct DuplicatesView: View {
     }
 
     private var idleView: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: Spacing.xxLarge) {
             Spacer()
 
-            VStack(spacing: 10) {
+            VStack(spacing: Spacing.medium) {
                 Text("Duplicates")
-                    .font(.system(size: 30, weight: .bold))
+                    .font(.largeTitle.weight(.bold))
                     .foregroundStyle(.primary)
                 Text("Find duplicate files using progressive\nSHA-256 hash detection")
-                    .font(.system(size: 14))
+                    .font(.title3)
                     .foregroundStyle(.primary.opacity(0.65))
                     .multilineTextAlignment(.center)
             }
 
-            HStack(spacing: 10) {
+            HStack(spacing: Spacing.medium) {
                 Image(systemName: "clock.fill")
                     .foregroundStyle(.yellow)
-                    .font(.system(size: 13))
+                    .font(.body)
                 Text("This scan may take several minutes on large home folders")
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.primary.opacity(0.8))
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.horizontal, Spacing.large)
+            .padding(.vertical, Spacing.medium)
             .background(.primary.opacity(0.1))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .clipShape(RoundedRectangle(cornerRadius: CornerRadius.medium))
 
             ScanButton(title: "Scan", subtitle: "Duplicates", theme: .files, action: controller.scan)
 
@@ -158,7 +158,7 @@ struct DuplicatesView: View {
     }
 
     private var scanningView: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: Spacing.xxLarge) {
             Spacer()
 
             ProgressView()
@@ -166,23 +166,23 @@ struct DuplicatesView: View {
                 .tint(.primary)
                 .scaleEffect(1.4)
 
-            VStack(spacing: 6) {
+            VStack(spacing: Spacing.small) {
                 Text(controller.scanPhase)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.title2.weight(.semibold))
                     .foregroundStyle(.primary)
                     .contentTransition(.interpolate)
                     .animation(.easeInOut(duration: 0.2), value: controller.scanPhase)
 
                 Text("Elapsed: \(formatElapsed(controller.elapsedSeconds))")
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(.system(.callout, design: .monospaced))
                     .foregroundStyle(.primary.opacity(0.6))
             }
 
             Text("Duplicate detection hashes every candidate file with SHA-256.\nLarge home folders can take 5-15 minutes.")
-                .font(.system(size: 12))
+                .font(.callout)
                 .foregroundStyle(.primary.opacity(0.55))
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
+                .padding(.horizontal, Spacing.page)
 
             Button("Cancel") { controller.cancelScan() }
                 .buttonStyle(.bordered)
