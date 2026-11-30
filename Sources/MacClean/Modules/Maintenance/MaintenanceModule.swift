@@ -3,7 +3,7 @@ import MacCleanKit
 
 public struct MaintenanceModule: ScanModule {
     public let id = "maintenance"
-    public var name: String { "Maintenance" }
+    public let name = "Maintenance"
     public let category = ModuleCategory.performance
 
     public init() {}

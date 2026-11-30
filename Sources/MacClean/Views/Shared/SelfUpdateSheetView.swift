@@ -5,22 +5,22 @@ struct SelfUpdateSheetView: View {
     let controller: SelfUpdateController
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 14) {
+        VStack(alignment: .leading, spacing: Spacing.xLarge) {
+            HStack(spacing: Spacing.large) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous)
                         .fill(Color(nsColor: .systemBlue).opacity(0.14))
                         .frame(width: 52, height: 52)
                     Image(systemName: "arrow.down.circle.fill")
-                        .font(.system(size: 28))
+                        .font(.largeTitle)
                         .foregroundStyle(Color(nsColor: .systemBlue))
                 }
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: Spacing.xSmall) {
                     Text(headerTitle)
-                        .font(.system(size: 17, weight: .bold))
+                        .font(.title2.weight(.bold))
                     Text("Current version: v\(MCConstants.appVersion)")
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                 }
 
@@ -30,23 +30,23 @@ struct SelfUpdateSheetView: View {
             if let release = controller.availableRelease, !release.releaseNotes.isEmpty {
                 ScrollView {
                     Text(release.releaseNotes)
-                        .font(.system(size: 12.5))
+                        .font(.callout)
                         .foregroundStyle(.primary.opacity(0.9))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
-                        .padding(12)
+                        .padding(Spacing.medium)
                 }
                 .frame(height: 170)
-                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                         .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
                 )
             }
 
             statusSection
 
-            HStack(spacing: 10) {
+            HStack(spacing: Spacing.medium) {
                 Button("Download Manually") {
                     controller.openReleasePage()
                 }
@@ -71,7 +71,7 @@ struct SelfUpdateSheetView: View {
                 }
             }
         }
-        .padding(22)
+        .padding(Spacing.xxLarge)
         .frame(width: 470)
     }
 
@@ -91,13 +91,13 @@ struct SelfUpdateSheetView: View {
     private var statusSection: some View {
         switch controller.status {
         case .downloading(let release, let progress):
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: Spacing.small) {
                 HStack {
                     Text("Downloading v\(release.version)...")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.callout.weight(.medium))
                     Spacer()
                     Text("\(Int(progress * 100))%")
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
@@ -105,15 +105,15 @@ struct SelfUpdateSheetView: View {
                     .progressViewStyle(.linear)
             }
         case .installing(let release):
-            HStack(spacing: 10) {
+            HStack(spacing: Spacing.medium) {
                 ProgressView()
                     .controlSize(.small)
                 Text("Installing v\(release.version) and relaunching...")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
             }
         case .failed(let message):
             Label(message, systemImage: "exclamationmark.triangle.fill")
-                .font(.system(size: 12))
+                .font(.callout)
                 .foregroundStyle(.orange)
         default:
             EmptyView()

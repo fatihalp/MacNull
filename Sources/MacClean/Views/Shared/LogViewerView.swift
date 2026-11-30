@@ -22,12 +22,12 @@ struct LogViewerView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: Spacing.large) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
                 Text("Activity Log")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.title2.weight(.semibold))
                 Text("~/Library/Logs/MacClean/operations.log - pruned after 30 days")
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
             }
@@ -36,15 +36,15 @@ struct LogViewerView: View {
                 .toggleStyle(.switch)
                 .controlSize(.small)
         }
-        .padding(14)
+        .padding(Spacing.large)
     }
 
     private var logBody: some View {
         Group {
             if displayedText.isEmpty {
-                VStack(spacing: 8) {
+                VStack(spacing: Spacing.small) {
                     Image(systemName: errorsOnly ? "checkmark.seal" : "doc.text")
-                        .font(.system(size: 32))
+                        .font(.largeTitle)
                         .foregroundStyle(.secondary)
                     Text(errorsOnly
                          ? "No errors logged."
@@ -55,10 +55,10 @@ struct LogViewerView: View {
             } else {
                 ScrollView {
                     Text(displayedText)
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(.system(.subheadline, design: .monospaced))
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
+                        .padding(Spacing.medium)
                 }
                 .background(Color(NSColor.textBackgroundColor))
             }
@@ -66,7 +66,7 @@ struct LogViewerView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Spacing.medium) {
             Button {
                 revealInFinder()
             } label: {
@@ -89,7 +89,7 @@ struct LogViewerView: View {
             Button("Done") { dismiss() }
                 .keyboardShortcut(.defaultAction)
         }
-        .padding(14)
+        .padding(Spacing.large)
     }
 
     private var displayedText: String {

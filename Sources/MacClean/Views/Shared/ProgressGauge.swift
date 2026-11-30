@@ -12,8 +12,8 @@ public struct SizeDisplay: View {
     }
 
     public var body: some View {
-        VStack(spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
+        VStack(spacing: Spacing.xSmall) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.xSmall) {
                 let parts = formattedParts
                 Text(parts.number)
                     .font(.system(size: 36, weight: .bold, design: .rounded))
@@ -21,11 +21,11 @@ public struct SizeDisplay: View {
                     .contentTransition(.numericText())
                     .animation(.default, value: bytes)
                 Text(parts.unit)
-                    .font(.system(size: 18, weight: .semibold, design: .rounded))
+                    .font(.system(.title2, design: .rounded).weight(.semibold))
                     .foregroundStyle(.secondary)
             }
             Text(subtitle)
-                .font(.system(size: 13))
+                .font(.body)
                 .foregroundStyle(.secondary)
         }
     }
@@ -54,15 +54,15 @@ public struct ScanProgressRing: View {
     }
 
     public var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: Spacing.large) {
             ProgressView(value: progress)
                 .progressViewStyle(.linear)
                 .tint(theme.accentColor)
                 .frame(width: 260)
 
-            VStack(spacing: 4) {
+            VStack(spacing: Spacing.xSmall) {
                 Text("\(Int(progress * 100))% - \(phase)")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -70,7 +70,7 @@ public struct ScanProgressRing: View {
 
                 if let detail {
                     Text(detail)
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                         .contentTransition(.numericText())
                 }

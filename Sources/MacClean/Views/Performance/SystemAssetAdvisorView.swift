@@ -14,11 +14,11 @@ struct SystemAssetAdvisorView: View {
                 loadingView
             } else if let report: SystemAssetReport = controller.report {
                 ScrollView {
-                    VStack(spacing: 16) {
+                    VStack(spacing: Spacing.large) {
                         overviewCard(report: report)
                         safeWaysList(report: report)
                     }
-                    .padding(20)
+                    .padding(Spacing.xLarge)
                 }
             } else {
                 emptyView
@@ -31,23 +31,23 @@ struct SystemAssetAdvisorView: View {
 
     private var headerBar: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: Spacing.xSmall) {
+                HStack(spacing: Spacing.small) {
                     Text("System Storage Advisor")
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.title.weight(.bold))
                         .foregroundStyle(.primary)
 
                     Text("Safe Space Reclaim")
-                        .font(.system(size: 11, weight: .semibold))
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, Spacing.small)
+                        .padding(.vertical, Spacing.hairline)
                         .background(Color(nsColor: .systemBlue).opacity(0.12))
                         .foregroundStyle(Color(nsColor: .systemBlue))
                         .clipShape(Capsule())
                 }
 
                 Text("Safely reclaim storage from Apple Intelligence, Siri, and system AI models")
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
             }
 
@@ -64,17 +64,17 @@ struct SystemAssetAdvisorView: View {
             .controlSize(.regular)
             .disabled(controller.isLoading)
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 14)
+        .padding(.horizontal, Spacing.xxLarge)
+        .padding(.vertical, Spacing.large)
     }
 
     private var loadingView: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Spacing.medium) {
             Spacer()
             ProgressView()
                 .controlSize(.large)
             Text("Scanning system AI and asset models...")
-                .font(.system(size: 13))
+                .font(.body)
                 .foregroundStyle(.secondary)
             Spacer()
         }
@@ -82,40 +82,40 @@ struct SystemAssetAdvisorView: View {
     }
 
     private var emptyView: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Spacing.medium) {
             Spacer()
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 40))
+                .font(.largeTitle)
                 .foregroundStyle(Color(nsColor: .systemGreen))
             Text("No large system AI models detected")
-                .font(.system(size: 14, weight: .medium))
+                .font(.title3.weight(.medium))
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func overviewCard(report: SystemAssetReport) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: Spacing.large) {
+            HStack(spacing: Spacing.medium) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                         .fill(Color(nsColor: .systemIndigo).opacity(0.15))
                         .frame(width: 44, height: 44)
                     Image(systemName: "brain.head.profile")
-                        .font(.system(size: 22, weight: .semibold))
+                        .font(.title.weight(.semibold))
                         .foregroundStyle(Color(nsColor: .systemIndigo))
                 }
 
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: Spacing.xSmall) {
+                    HStack(spacing: Spacing.small) {
                         Text("Detected System Models & Storage")
-                            .font(.system(size: 15, weight: .bold))
+                            .font(.title3.weight(.bold))
                             .foregroundStyle(.primary)
 
                         if report.isSiriDisabled {
                             Text("Siri Disabled")
-                                .font(.system(size: 10, weight: .bold))
-                                .padding(.horizontal, 6)
+                                .font(.caption.weight(.bold))
+                                .padding(.horizontal, Spacing.small)
                                 .padding(.vertical, 1.5)
                                 .background(Color.orange.opacity(0.18))
                                 .foregroundStyle(Color.orange)
@@ -124,26 +124,26 @@ struct SystemAssetAdvisorView: View {
                     }
 
                     Text("Total \(report.totalFormattedSize) identified across models and caches.")
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                 }
 
                 Spacer()
 
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: .trailing, spacing: Spacing.hairline) {
                     Text(report.totalFormattedSize)
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .font(.system(.title, design: .rounded).weight(.bold))
                         .foregroundStyle(.primary)
 
                     Text("Reclaimable Space")
-                        .font(.system(size: 10.5))
+                        .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
 
             Divider()
 
-            HStack(spacing: 16) {
+            HStack(spacing: Spacing.large) {
                 metricSummary(
                     title: "Purgeable System Models",
                     value: report.purgeableFormattedSize,
@@ -161,33 +161,33 @@ struct SystemAssetAdvisorView: View {
                 )
             }
         }
-        .padding(16)
+        .padding(Spacing.large)
         .background(Color(nsColor: .controlBackgroundColor))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous)
                 .strokeBorder(Color(nsColor: .separatorColor).opacity(0.35), lineWidth: 0.5)
         )
     }
 
     private func metricSummary(title: String, value: String, detail: String, icon: String, tint: Color) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Spacing.medium) {
             Image(systemName: icon)
-                .font(.system(size: 18))
+                .font(.title2)
                 .foregroundStyle(tint)
                 .frame(width: 26)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
                 Text(title)
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
 
                 Text(value)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.title3.weight(.bold))
                     .foregroundStyle(.primary)
 
                 Text(detail)
-                    .font(.system(size: 10))
+                    .font(.caption)
                     .foregroundStyle(.secondary.opacity(0.8))
             }
         }
@@ -195,11 +195,11 @@ struct SystemAssetAdvisorView: View {
     }
 
     private func safeWaysList(report: SystemAssetReport) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Spacing.medium) {
             Text("Safe Storage Reclamation Methods")
-                .font(.system(size: 14, weight: .bold))
+                .font(.title3.weight(.bold))
                 .foregroundStyle(.primary)
-                .padding(.leading, 2)
+                .padding(.leading, Spacing.hairline)
 
             ForEach(report.items) { item in
                 itemCard(item: item)
@@ -208,26 +208,26 @@ struct SystemAssetAdvisorView: View {
     }
 
     private func itemCard(item: SystemAssetItem) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 12) {
+        VStack(alignment: .leading, spacing: Spacing.medium) {
+            HStack(alignment: .center, spacing: Spacing.medium) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                         .fill(badgeColor(for: item.kind).opacity(0.14))
                         .frame(width: 36, height: 36)
                     Image(systemName: iconName(for: item.kind))
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.title2.weight(.semibold))
                         .foregroundStyle(badgeColor(for: item.kind))
                 }
 
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: Spacing.hairline) {
+                    HStack(spacing: Spacing.small) {
                         Text(item.title)
-                            .font(.system(size: 13.5, weight: .semibold))
+                            .font(.body.weight(.semibold))
                             .foregroundStyle(.primary)
 
                         Text(item.serviceStatusText)
-                            .font(.system(size: 9.5, weight: .medium))
-                            .padding(.horizontal, 6)
+                            .font(.caption.weight(.medium))
+                            .padding(.horizontal, Spacing.small)
                             .padding(.vertical, 1.5)
                             .background(badgeColor(for: item.kind).opacity(0.12))
                             .foregroundStyle(badgeColor(for: item.kind))
@@ -235,7 +235,7 @@ struct SystemAssetAdvisorView: View {
                     }
 
                     Text(item.subtitle)
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(.system(.subheadline, design: .monospaced))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -243,12 +243,12 @@ struct SystemAssetAdvisorView: View {
                 Spacer()
 
                 Text(item.formattedSize)
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .font(.system(.title3, design: .rounded).weight(.bold))
                     .foregroundStyle(.primary)
             }
 
             Text(item.safeReclaimExplanation)
-                .font(.system(size: 11.5))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -260,10 +260,10 @@ struct SystemAssetAdvisorView: View {
                     Button {
                         controller.openSettings(for: item)
                     } label: {
-                        HStack(spacing: 5) {
+                        HStack(spacing: Spacing.xSmall) {
                             Text(settingsButtonTitle(for: item.kind))
                             Image(systemName: "arrow.up.forward.app")
-                                .font(.system(size: 10))
+                                .font(.caption)
                         }
                     }
                     .buttonStyle(.borderedProminent)
@@ -289,11 +289,11 @@ struct SystemAssetAdvisorView: View {
                 }
             }
         }
-        .padding(14)
+        .padding(Spacing.large)
         .background(Color(nsColor: .controlBackgroundColor).opacity(0.5))
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                 .strokeBorder(Color(nsColor: .separatorColor).opacity(0.3), lineWidth: 0.5)
         )
     }

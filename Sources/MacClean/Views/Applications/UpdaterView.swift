@@ -8,12 +8,12 @@ struct UpdaterView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Spacing.xSmall) {
                     Text("Updater")
-                        .font(.system(size: 22, weight: .bold))
+                        .font(.title.weight(.bold))
                         .foregroundStyle(.primary)
                     Text("Check for available app updates")
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(.primary.opacity(0.6))
                 }
                 Spacer()
@@ -26,8 +26,8 @@ struct UpdaterView: View {
                     .controlSize(.regular)
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 16)
+            .padding(.horizontal, Spacing.xxLarge)
+            .padding(.vertical, Spacing.large)
 
             if controller.isChecking {
                 Spacer()
@@ -35,12 +35,12 @@ struct UpdaterView: View {
                 Spacer()
             } else if controller.hasChecked && controller.updates.isEmpty {
                 Spacer()
-                VStack(spacing: 14) {
+                VStack(spacing: Spacing.large) {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 44))
+                        .font(.system(size: SymbolSize.hero))
                         .foregroundStyle(.primary.opacity(0.8))
                     Text("All apps are up to date")
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.title2.weight(.medium))
                         .foregroundStyle(.primary.opacity(0.7))
                 }
                 Spacer()
@@ -52,9 +52,9 @@ struct UpdaterView: View {
                                 .resizable()
                                 .frame(width: 26, height: 26)
 
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: Spacing.hairline) {
                                 Text(update.app.name)
-                                    .font(.system(size: 13, weight: .medium))
+                                    .font(.body.weight(.medium))
                                 Text("\(update.currentVersion) -> \(update.availableVersion ?? "?")")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
@@ -75,22 +75,22 @@ struct UpdaterView: View {
                     }
                 }
                 .listStyle(.inset)
-                .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .background(Surface.content)
+                .clipShape(RoundedRectangle(cornerRadius: CornerRadius.large))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12)
+                    RoundedRectangle(cornerRadius: CornerRadius.large)
                         .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
                 )
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
+                .padding(.horizontal, Spacing.xLarge)
+                .padding(.bottom, Spacing.xLarge)
             } else {
                 Spacer()
-                VStack(spacing: 14) {
+                VStack(spacing: Spacing.large) {
                     Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.system(size: 44))
+                        .font(.system(size: SymbolSize.hero))
                         .foregroundStyle(.primary.opacity(0.4))
                     Text("Click above to check for updates")
-                        .font(.system(size: 14))
+                        .font(.title3)
                         .foregroundStyle(.primary.opacity(0.55))
                 }
                 Spacer()

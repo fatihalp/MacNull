@@ -11,7 +11,7 @@ struct HomeDashboardView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 18) {
+            VStack(spacing: Spacing.xLarge) {
                 systemHeaderCard
 
                 if let report = controller.reportWorthAdvising {
@@ -23,9 +23,9 @@ struct HomeDashboardView: View {
                 pillarsSection
             }
             .frame(maxWidth: 820)
-            .padding(.horizontal, 28)
-            .padding(.top, 16)
-            .padding(.bottom, 28)
+            .padding(.horizontal, Spacing.section)
+            .padding(.top, Spacing.large)
+            .padding(.bottom, Spacing.section)
             .frame(maxWidth: .infinity)
         }
         .background(Color(nsColor: .windowBackgroundColor))
@@ -35,40 +35,40 @@ struct HomeDashboardView: View {
     }
 
     private var systemHeaderCard: some View {
-        VStack(spacing: 14) {
-            HStack(spacing: 12) {
+        VStack(spacing: Spacing.large) {
+            HStack(spacing: Spacing.medium) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                         .fill(Color(nsColor: .controlAccentColor).opacity(0.12))
                         .frame(width: 42, height: 42)
                     Image(systemName: hardwareIcon)
-                        .font(.system(size: 20, weight: .medium))
+                        .font(.title.weight(.medium))
                         .foregroundStyle(Color(nsColor: .controlAccentColor))
                 }
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Spacing.hairline) {
                     Text(controller.specs.modelName)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.title3.weight(.semibold))
                         .foregroundStyle(.primary)
 
                     Text("\(controller.specs.chipName) - \(controller.specs.cpuCores) Cores - \(controller.specs.osVersion)")
-                        .font(.system(size: 11.5))
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
 
                 Spacer()
 
                 if let level = controller.specs.batteryLevel {
-                    HStack(spacing: 5) {
+                    HStack(spacing: Spacing.xSmall) {
                         Image(systemName: controller.specs.isCharging ? "battery.100percent.bolt" : "battery.100percent")
-                            .font(.system(size: 12))
+                            .font(.callout)
                             .foregroundStyle(controller.specs.isCharging ? Color(nsColor: .systemGreen) : Color.secondary)
                         Text("\(level)%")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.callout.weight(.medium))
                             .foregroundStyle(.secondary)
                     }
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
+                    .padding(.horizontal, Spacing.small)
+                    .padding(.vertical, Spacing.xSmall)
                     .background(Color(nsColor: .windowBackgroundColor))
                     .clipShape(Capsule())
                 }
@@ -76,18 +76,18 @@ struct HomeDashboardView: View {
 
             Divider()
 
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Spacing.medium) {
                 HStack(alignment: .center) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Spacing.small) {
                         Image(systemName: "internaldrive.fill")
-                            .font(.system(size: 15))
+                            .font(.title3)
                             .foregroundStyle(Color(nsColor: .systemIndigo))
-                        VStack(alignment: .leading, spacing: 1) {
+                        VStack(alignment: .leading, spacing: Spacing.hairline) {
                             Text(controller.specs.diskName)
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.body.weight(.semibold))
                                 .foregroundStyle(.primary)
                             Text("\(controller.specs.diskFormat) - \("Internal Storage")")
-                                .font(.system(size: 11))
+                                .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -95,21 +95,21 @@ struct HomeDashboardView: View {
                     Spacer()
 
                     if controller.specs.isLowDiskSpace {
-                        HStack(spacing: 4) {
+                        HStack(spacing: Spacing.xSmall) {
                             Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.system(size: 10))
+                                .font(.caption)
                             Text("Low Disk Space")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.subheadline.weight(.semibold))
                         }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
+                        .padding(.horizontal, Spacing.small)
+                        .padding(.vertical, Spacing.xSmall)
                         .background(Color.red.opacity(0.12))
                         .foregroundStyle(Color.red)
                         .clipShape(Capsule())
                     }
 
                     Text("\(controller.specs.diskFreeFormatted) \("available")")
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .font(.system(.body, design: .rounded).weight(.bold))
                         .foregroundStyle(.primary)
                 }
 
@@ -136,7 +136,7 @@ struct HomeDashboardView: View {
                 }
                 .frame(height: 9)
 
-                HStack(spacing: 16) {
+                HStack(spacing: Spacing.large) {
                     diskMetricBadge(
                         label: "Used",
                         value: "\(controller.specs.diskUsedFormatted) (\(Int(controller.specs.diskUsedFraction * 100))%)",
@@ -160,40 +160,40 @@ struct HomeDashboardView: View {
                     Spacer()
 
                     Text("\("Capacity"): \(controller.specs.diskTotalFormatted)")
-                        .font(.system(size: 11.5, weight: .medium))
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(.secondary)
                 }
-                .padding(.top, 2)
+                .padding(.top, Spacing.hairline)
             }
         }
-        .padding(16)
+        .padding(Spacing.large)
         .background(Color(nsColor: .controlBackgroundColor))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous)
                 .strokeBorder(Color(nsColor: .separatorColor).opacity(0.25), lineWidth: 0.5)
         )
         .shadow(color: Color.black.opacity(0.02), radius: 6, x: 0, y: 2)
     }
 
     private func systemAssetAdviceBanner(report: SystemAssetReport) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Spacing.medium) {
             ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                     .fill(Color(nsColor: .systemIndigo).opacity(0.12))
                     .frame(width: 32, height: 32)
                 Image(systemName: "brain.head.profile")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.title2.weight(.semibold))
                     .foregroundStyle(Color(nsColor: .systemIndigo))
             }
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
                 Text("\("System Space Opportunity"): \(report.totalFormattedSize)")
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                     .foregroundStyle(.primary)
 
                 Text("Offline AI models and Siri caches can be reclaimed safely.")
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
@@ -207,20 +207,20 @@ struct HomeDashboardView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, Spacing.large)
+        .padding(.vertical, Spacing.medium)
         .background(Color(nsColor: .controlBackgroundColor))
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                 .strokeBorder(Color(nsColor: .systemIndigo).opacity(0.2), lineWidth: 0.5)
         )
     }
 
     private var smartScanHeroCard: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: Spacing.xLarge) {
 
-            VStack(spacing: 12) {
+            VStack(spacing: Spacing.medium) {
                 ZStack {
                     Circle()
                         .fill(
@@ -255,22 +255,22 @@ struct HomeDashboardView: View {
                         )
 
                     Image(systemName: selectedMode == .deep ? "bolt.fill" : "sparkles")
-                        .font(.system(size: 28, weight: .medium))
+                        .font(.largeTitle.weight(.medium))
                         .foregroundStyle(.white)
                 }
 
-                VStack(spacing: 4) {
+                VStack(spacing: Spacing.xSmall) {
                     Text("Smart Scan")
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .font(.system(.title, design: .rounded).weight(.bold))
                         .foregroundStyle(.primary)
 
                     Text("Clean junk, reclaim storage, and boost performance.")
-                        .font(.system(size: 13))
+                        .font(.body)
                         .foregroundStyle(.secondary)
                 }
             }
 
-            VStack(spacing: 6) {
+            VStack(spacing: Spacing.small) {
                 Picker("", selection: $selectedMode) {
                     Text("Safe Clean").tag(SmartScanMode.safe)
                     Text("Deep Clean").tag(SmartScanMode.deep)
@@ -283,24 +283,24 @@ struct HomeDashboardView: View {
                         ? "Safe for daily cleanup. Keeps project builds intact."
                         : "Thorough cleanup. Reclaims developer build caches."
                 )
-                .font(.system(size: 11))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
             }
 
             Button {
                 onStartScan?(selectedMode)
             } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: Spacing.small) {
                     Image(systemName: "play.fill")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.body.weight(.semibold))
                     Text(selectedMode == .safe ? "Start Scan" : "Start Deep Clean")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.title3.weight(.semibold))
                 }
                 .frame(minWidth: 180, minHeight: 38)
             }
             .buttonStyle(.borderedProminent)
             .tint(selectedMode == .deep ? Color(nsColor: .systemOrange) : Color(nsColor: .controlAccentColor))
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous))
             .keyboardShortcut(.defaultAction)
             .shadow(
                 color: (selectedMode == .deep ? Color.orange : Color(nsColor: .controlAccentColor)).opacity(0.25),
@@ -309,20 +309,20 @@ struct HomeDashboardView: View {
                 y: 3
             )
         }
-        .padding(.vertical, 28)
-        .padding(.horizontal, 24)
+        .padding(.vertical, Spacing.section)
+        .padding(.horizontal, Spacing.xxLarge)
         .frame(maxWidth: .infinity)
         .background(Color(nsColor: .controlBackgroundColor))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous)
                 .strokeBorder(Color(nsColor: .separatorColor).opacity(0.25), lineWidth: 0.5)
         )
         .shadow(color: Color.black.opacity(0.03), radius: 8, x: 0, y: 2)
     }
 
     private var pillarsSection: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Spacing.medium) {
             pillarCard(
                 category: .cleanup,
                 title: "Cleanup",
@@ -359,39 +359,39 @@ struct HomeDashboardView: View {
         Button {
             appState.selectCategory(category)
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: Spacing.medium) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                         .fill(color.opacity(0.12))
                         .frame(width: 36, height: 36)
                     Image(systemName: icon)
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.title2.weight(.semibold))
                         .foregroundStyle(color)
                 }
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Spacing.hairline) {
                     Text(title)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
 
                     Text(subtitle)
-                        .font(.system(size: 11))
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
 
                 Spacer(minLength: 0)
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.horizontal, Spacing.large)
+            .padding(.vertical, Spacing.medium)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(nsColor: .controlBackgroundColor))
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous)
                     .strokeBorder(Color(nsColor: .separatorColor).opacity(0.2), lineWidth: 0.5)
             )
             .shadow(color: Color.black.opacity(0.02), radius: 4, x: 0, y: 1)
@@ -401,15 +401,15 @@ struct HomeDashboardView: View {
     }
 
     private func diskMetricBadge(label: String, value: String, dotColor: Color) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: Spacing.xSmall) {
             Circle()
                 .fill(dotColor)
                 .frame(width: 7, height: 7)
             Text(label)
-                .font(.system(size: 11))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
             Text(value)
-                .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                .font(.system(.subheadline, design: .rounded).weight(.semibold))
                 .foregroundStyle(.primary)
         }
     }

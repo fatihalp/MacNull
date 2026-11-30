@@ -47,14 +47,14 @@ struct DuplicateGroupsList: View {
     }
 
     private var banner: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Spacing.medium) {
             Image(systemName: "checkmark.shield.fill")
                 .foregroundStyle(.green)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
                 Text("One copy of every set is kept and can never be removed.")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
                 Text("Rows marked KEPT are protected. Only the checked copies are deleted.")
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -63,10 +63,10 @@ struct DuplicateGroupsList: View {
                 else { expanded = Set(groups.map(\.id)) }
             }
             .buttonStyle(.link)
-            .font(.system(size: 11))
+            .font(.subheadline)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.horizontal, Spacing.large)
+        .padding(.vertical, Spacing.medium)
     }
 
     private var allExpanded: Bool {
@@ -100,10 +100,10 @@ private struct DuplicateGroupHeaderRow: View {
     let onToggleAll: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Spacing.small) {
             Button(action: onToggleExpand) {
                 Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .frame(width: 18)
             }
@@ -115,7 +115,7 @@ private struct DuplicateGroupHeaderRow: View {
             .toggleStyle(.checkbox)
             .labelsHidden()
 
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.small) {
                 Image(systemName: "plus.square.on.square")
                     .foregroundStyle(.secondary)
                 Text(group.original.name)
@@ -144,7 +144,7 @@ private struct DuplicateOriginalRow: View {
     let item: FileItem
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Spacing.medium) {
             Image(systemName: "lock.fill")
                 .foregroundStyle(.green)
                 .frame(width: 20)
@@ -153,16 +153,16 @@ private struct DuplicateOriginalRow: View {
                 .foregroundStyle(.secondary)
                 .frame(width: 20)
 
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
+                HStack(spacing: Spacing.small) {
                     Text(item.name)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Text("KEPT")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.caption.weight(.bold))
                         .foregroundStyle(.green)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
+                        .padding(.horizontal, Spacing.xSmall)
+                        .padding(.vertical, Spacing.hairline)
                         .background(.green.opacity(0.15))
                         .clipShape(Capsule())
                 }
@@ -179,7 +179,7 @@ private struct DuplicateOriginalRow: View {
                 .font(.system(.caption, design: .monospaced))
                 .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, Spacing.hairline)
         .opacity(0.85)
         .contextMenu {
             Button("Reveal in Finder") {
@@ -195,7 +195,7 @@ private struct DuplicateCopyRow: View {
     let onToggle: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Spacing.medium) {
 
             Toggle(isOn: Binding(get: { isSelected }, set: { _ in })) {
                 EmptyView()
@@ -209,7 +209,7 @@ private struct DuplicateCopyRow: View {
                 .foregroundStyle(.secondary)
                 .frame(width: 20)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
                 Text(item.name)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -226,7 +226,7 @@ private struct DuplicateCopyRow: View {
                 .font(.system(.caption, design: .monospaced))
                 .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, Spacing.hairline)
         .contentShape(Rectangle())
         .onTapGesture { onToggle() }
         .contextMenu {

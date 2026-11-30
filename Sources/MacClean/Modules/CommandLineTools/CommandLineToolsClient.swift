@@ -26,7 +26,7 @@ struct CommandLineToolsClient: Sendable {
             .map { name in
                 HomebrewFormula(
                     name: name,
-                    bytes: TargetedScanner.directorySize(at: cellarURL.appending(path: name))
+                    bytes: DirectorySizing.allocatedSize(of: cellarURL.appending(path: name))
                 )
             }
             .sorted { $0.bytes > $1.bytes }

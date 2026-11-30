@@ -30,23 +30,23 @@ struct SupportCard: View {
     }
 
     private var askCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 12) {
+        VStack(alignment: .leading, spacing: Spacing.large) {
+            HStack(alignment: .top, spacing: Spacing.medium) {
                 ZStack {
                     Circle()
                         .fill(Self.coffee.opacity(0.22))
                         .frame(width: 38, height: 38)
                     Image(systemName: "cup.and.saucer.fill")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.title2.weight(.semibold))
                         .foregroundStyle(.primary.opacity(0.85))
                         .symbolEffect(.bounce, value: cupBounce)
                 }
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: Spacing.small) {
                     Text("That cleanup cost you nothing.")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.title3.weight(.semibold))
                         .foregroundStyle(.primary)
                     Text("No subscription, no ads, no tracking. I build \(MCConstants.appName) on nights and weekends with a few volunteers. If it saved you from paying for a cleaner, a coffee keeps it free for everyone.")
-                    .font(.system(size: 12.5))
+                    .font(.callout)
                     .foregroundStyle(.primary.opacity(0.68))
                     .lineSpacing(2)
                     .lineLimit(4)
@@ -54,23 +54,23 @@ struct SupportCard: View {
             }
 
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 14) {
+                HStack(spacing: Spacing.large) {
                     primaryActions
                     Spacer(minLength: 8)
                     optOutButton
                 }
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 14) { primaryActions }
+                VStack(alignment: .leading, spacing: Spacing.medium) {
+                    HStack(spacing: Spacing.large) { primaryActions }
                     optOutButton
                 }
             }
-            .padding(.leading, 50)
+            .padding(.leading, Spacing.page)
         }
-        .padding(16)
+        .padding(Spacing.large)
         .frame(maxWidth: 460, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.primary.opacity(0.06)))
+        .background(RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous).fill(.primary.opacity(0.06)))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous)
                 .strokeBorder(Self.coffee.opacity(0.45), lineWidth: 1)
         )
     }
@@ -84,7 +84,7 @@ struct SupportCard: View {
 
         Button("Maybe later", action: dismiss)
             .buttonStyle(.plain)
-            .font(.system(size: 12, weight: .medium))
+            .font(.callout.weight(.medium))
             .foregroundStyle(.primary.opacity(0.6))
             .fixedSize()
     }
@@ -92,18 +92,18 @@ struct SupportCard: View {
     private var optOutButton: some View {
         Button("Don't ask again", action: optOut)
             .buttonStyle(.plain)
-            .font(.system(size: 11))
+            .font(.subheadline)
             .foregroundStyle(.primary.opacity(0.5))
             .fixedSize()
     }
 
     private var thanks: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Spacing.small) {
             Image(systemName: "heart.fill")
                 .foregroundStyle(.pink)
                 .symbolEffect(.bounce, value: cupBounce)
             Text("Thank you. You're the reason it stays free.")
-                .font(.system(size: 13, weight: .medium))
+                .font(.body.weight(.medium))
                 .foregroundStyle(.primary.opacity(0.8))
         }
     }
@@ -157,13 +157,13 @@ private struct CoffeeButtonBody: View {
 
     var body: some View {
         configuration.label
-            .font(.system(size: 13, weight: .semibold))
+            .font(.body.weight(.semibold))
             .labelStyle(.titleAndIcon)
             .lineLimit(1)
             .fixedSize()
             .foregroundStyle(ink)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 7)
+            .padding(.horizontal, Spacing.large)
+            .padding(.vertical, Spacing.small)
             .background(Capsule().fill(fill.opacity(hovering ? 1 : 0.92)))
             .shadow(color: fill.opacity(hovering ? 0.45 : 0.2), radius: hovering ? 8 : 4, y: 2)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)

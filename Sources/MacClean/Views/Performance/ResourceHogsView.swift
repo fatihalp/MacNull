@@ -8,7 +8,7 @@ struct ResourceHogsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
+            HStack(spacing: Spacing.medium) {
                 Picker("Sort", selection: $controller.sortBy) {
                     Text("CPU").tag(ResourceHogsPolicy.SortKey.cpu)
                     Text("Memory").tag(ResourceHogsPolicy.SortKey.memory)
@@ -20,33 +20,33 @@ struct ResourceHogsView: View {
                 Spacer()
 
                 Text("Force Quit asks for confirmation first")
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, Spacing.large)
+            .padding(.vertical, Spacing.medium)
 
             Group {
                 if controller.isLoading && controller.rows.isEmpty {
-                    VStack(spacing: 12) {
+                    VStack(spacing: Spacing.medium) {
                         Spacer()
                         ProgressView()
                             .controlSize(.large)
                             .tint(.primary)
                         Text("Reading processes...")
-                            .font(.system(size: 13))
+                            .font(.body)
                             .foregroundStyle(.primary.opacity(0.6))
                         Spacer()
                     }
                 } else if controller.rows.isEmpty {
-                    VStack(spacing: 8) {
+                    VStack(spacing: Spacing.small) {
                         Spacer()
                         Image(systemName: "gauge.with.dots.needle.67percent")
-                            .font(.system(size: 32))
+                            .font(.largeTitle)
                             .foregroundStyle(.tertiary)
                         Text("No apps to show")
-                            .font(.system(size: 13))
+                            .font(.body)
                             .foregroundStyle(.secondary)
                         Spacer()
                     }
@@ -94,22 +94,22 @@ private struct ResourceHogRowView: View {
     let onQuit: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Spacing.medium) {
             appIcon
                 .frame(width: 28, height: 28)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
                 Text(row.snapshot.name)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.body.weight(.medium))
                     .lineLimit(1)
                 Text("PID \(row.snapshot.pid)")
-                    .font(.system(size: 10))
+                    .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
             Spacer(minLength: 8)
 
-            VStack(alignment: .trailing, spacing: 2) {
+            VStack(alignment: .trailing, spacing: Spacing.hairline) {
                 Text(String(format: "%.1f%%", row.snapshot.cpuPercent))
                     .font(.system(size: 12, weight: .semibold).monospacedDigit())
                 Text(FileSizeFormatter.format(row.snapshot.memoryBytes))
@@ -125,13 +125,13 @@ private struct ResourceHogRowView: View {
                     .tint(.red)
             } else {
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 10))
+                    .font(.caption)
                     .foregroundStyle(.tertiary)
                     .frame(width: 52)
                     .help("Protected - cannot quit")
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, Spacing.hairline)
     }
 
     @ViewBuilder
@@ -141,7 +141,7 @@ private struct ResourceHogRowView: View {
                 .resizable()
         } else {
             Image(systemName: "app.dashed")
-                .font(.system(size: 20))
+                .font(.title)
                 .foregroundStyle(.tertiary)
         }
     }

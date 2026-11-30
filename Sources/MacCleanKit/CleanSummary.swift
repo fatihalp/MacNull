@@ -43,6 +43,10 @@ public struct CleanSummary: Sendable, Equatable, Identifiable {
         ErrorGroup.top(in: errorMessages, k: 3)
     }
 
+    public var hiddenErrorCount: Int {
+        max(0, errorCount - topErrorGroups.reduce(0) { $0 + $1.count })
+    }
+
     public init(
         selectedCount: Int,
         removedCount: Int,

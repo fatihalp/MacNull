@@ -9,12 +9,12 @@ struct AppPermissionsView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Spacing.xSmall) {
                     Text("Permissions")
-                        .font(.system(size: 22, weight: .bold))
+                        .font(.title.weight(.bold))
                         .foregroundStyle(.primary)
                     Text("See which privacy grants each app holds. This list is read-only - buttons open System Settings. MacNull cannot turn a permission off.")
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.primary.opacity(0.6))
                 }
                 Spacer()
@@ -26,18 +26,18 @@ struct AppPermissionsView: View {
                 .disabled(controller.isLoading)
                 .help("Reload the permission list")
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 16)
+            .padding(.horizontal, Spacing.xxLarge)
+            .padding(.vertical, Spacing.large)
 
             Group {
                 if controller.isLoading {
-                    VStack(spacing: 12) {
+                    VStack(spacing: Spacing.medium) {
                         Spacer()
                         ProgressView()
                             .controlSize(.large)
                             .tint(.primary)
                         Text("Reading permissions...")
-                            .font(.system(size: 13))
+                            .font(.body)
                             .foregroundStyle(.primary.opacity(0.6))
                         Spacer()
                     }
@@ -45,14 +45,14 @@ struct AppPermissionsView: View {
                     list
                 }
             }
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .background(Surface.content)
+            .clipShape(RoundedRectangle(cornerRadius: CornerRadius.large))
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: CornerRadius.large)
                     .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
             )
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .padding(.horizontal, Spacing.xLarge)
+            .padding(.bottom, Spacing.xLarge)
         }
         .task { await controller.reload() }
         .respondsToModuleShortcuts(onScan: { Task { await controller.reload() } }, canScan: !controller.isLoading)
@@ -67,7 +67,7 @@ struct AppPermissionsView: View {
             if controller.snapshot.listing == .loaded {
                 if controller.apps.isEmpty {
                     Text("No apps listed.")
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundStyle(.primary.opacity(0.4))
                     .listRowSeparator(.hidden)
                 } else {
@@ -88,38 +88,38 @@ struct AppPermissionsView: View {
                 grantRow(grant)
             }
         } header: {
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.small) {
                 Image(nsImage: icon(for: app))
                     .resizable()
                     .frame(width: 18, height: 18)
                 Text(displayName(for: app))
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                 Spacer()
                 Text(grantCountLabel(app.grants.count))
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
         }
     }
 
     private func grantRow(_ grant: AppPermissionGrant) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Spacing.medium) {
             Image(systemName: permissionIcon(grant.permission))
                 .foregroundStyle(.secondary)
                 .frame(width: 16)
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
+                HStack(spacing: Spacing.small) {
                     Text(permissionTitle(grant.permission))
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.body.weight(.medium))
                     if grant.isLimited {
                         Text("Limited")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
                     }
                 }
                 if let target = grant.indirectObjectIdentifier, !target.isEmpty {
                     Text("Controls \(target)")
-                        .font(.system(size: 11))
+                        .font(.subheadline)
                         .foregroundStyle(.tertiary)
                 }
             }
@@ -129,7 +129,7 @@ struct AppPermissionsView: View {
             }
             .buttonStyle(.borderless)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, Spacing.hairline)
     }
 
     private var settingsJumpSection: some View {
@@ -143,7 +143,7 @@ struct AppPermissionsView: View {
                             .foregroundStyle(.primary)
                         Spacer()
                         Text("Open in System Settings")
-                            .font(.system(size: 12))
+                            .font(.callout)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -151,28 +151,28 @@ struct AppPermissionsView: View {
             }
         } header: {
             Text("Open a category in System Settings")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.body.weight(.semibold))
         } footer: {
             Text("Changing a grant can only be done in System Settings.")
-            .font(.system(size: 11))
+            .font(.subheadline)
             .foregroundStyle(.secondary)
         }
     }
 
     private var listingBanner: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Spacing.small) {
             Text(
                 controller.snapshot.listing == .needsFullDiskAccess
                     ? "Full Disk Access needed to list apps"
                     : "Couldn't read the permission database"
             )
-            .font(.system(size: 13, weight: .semibold))
+            .font(.body.weight(.semibold))
             Text(
                 controller.snapshot.listing == .needsFullDiskAccess
                     ? "macOS is blocking the by-app overview. Grant \(MCConstants.appName) Full Disk Access, then refresh. The buttons below still open System Settings."
                     : "This app can't list which apps hold which grants. You can still open System Settings with the buttons below."
             )
-            .font(.system(size: 12))
+            .font(.callout)
             .foregroundStyle(.primary.opacity(0.7))
             if controller.snapshot.listing == .needsFullDiskAccess {
                 Button("Open in System Settings") {
@@ -183,7 +183,7 @@ struct AppPermissionsView: View {
                 .controlSize(.small)
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, Spacing.small)
     }
 
     private func grantCountLabel(_ count: Int) -> String {

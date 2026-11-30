@@ -6,19 +6,19 @@ struct OnboardingWelcomeStep: View {
     let onStart: () -> Void
 
     var body: some View {
-        VStack(spacing: 28) {
+        VStack(spacing: Spacing.section) {
             Image(nsImage: NSApplication.shared.applicationIconImage)
                 .resizable()
                 .frame(width: 128, height: 128)
-            VStack(spacing: 4) {
+            VStack(spacing: Spacing.xSmall) {
                 Text("Welcome to")
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.title3.weight(.medium))
                     .foregroundStyle(.secondary)
                 Text(MCConstants.appName)
-                    .font(.system(size: 40, weight: .semibold))
+                    .font(.largeTitle.weight(.semibold))
             }
             Text("Free up space safely. Caches and temp files are removed directly; your files stay safe in the Trash.")
-                .font(.system(size: 13))
+                .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 320)
@@ -31,29 +31,29 @@ struct OnboardingScanStep: View {
     let scan: SmartScanController
 
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: Spacing.xLarge) {
             Text("Running your first scan...")
-                .font(.system(size: 22, weight: .semibold))
+                .font(.title.weight(.semibold))
             ProgressView(value: progress)
                 .frame(maxWidth: 420)
             ScrollView {
-                VStack(spacing: 6) {
+                VStack(spacing: Spacing.small) {
                     ForEach(scan.completedModules.filter { $0.size > 0 }) { module in
-                        HStack(spacing: 10) {
+                        HStack(spacing: Spacing.medium) {
                             Image(systemName: module.icon)
                                 .frame(width: 22)
                                 .foregroundStyle(.secondary)
                             Text(module.name)
-                                .font(.system(size: 13, weight: .medium))
+                                .font(.body.weight(.medium))
                             Spacer()
                             Text(FileSizeFormatter.format(module.size))
-                                .font(.system(size: 12))
+                                .font(.callout)
                                 .foregroundStyle(.secondary)
                                 .monospacedDigit()
                         }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+                        .padding(.horizontal, Spacing.large)
+                        .padding(.vertical, Spacing.medium)
+                        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: CornerRadius.medium))
                         .transition(.opacity.combined(with: .offset(y: 6)))
                     }
                 }
@@ -76,27 +76,27 @@ struct OnboardingResultsStep: View {
     let onReview: () -> Void
 
     var body: some View {
-        VStack(spacing: 28) {
-            VStack(spacing: 4) {
+        VStack(spacing: Spacing.section) {
+            VStack(spacing: Spacing.xSmall) {
                 Text(FileSizeFormatter.format(bytes))
-                    .font(.system(size: 52, weight: .semibold))
+                    .font(.system(size: SymbolSize.hero, weight: .semibold))
                 Text("safe to clean on your Mac")
-                    .font(.system(size: 14))
+                    .font(.title3)
                     .foregroundStyle(.secondary)
             }
-            VStack(spacing: 8) {
+            VStack(spacing: Spacing.small) {
                 ForEach(breakdown, id: \.name) { row in
                     HStack {
                         Text(row.name)
                         Spacer()
                         Text(FileSizeFormatter.format(row.bytes)).monospacedDigit()
                     }
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundStyle(.secondary)
                 }
             }
             .frame(maxWidth: 300)
-            VStack(spacing: 10) {
+            VStack(spacing: Spacing.medium) {
                 OnboardingPrimaryButton(
                     title: "Clean \(FileSizeFormatter.format(bytes))",
                     systemImage: "sparkles",
@@ -114,10 +114,10 @@ struct OnboardingProgressStep: View {
     let title: String
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: Spacing.large) {
             ProgressView().controlSize(.large)
             Text(title)
-                .font(.system(size: 16, weight: .medium))
+                .font(.title2.weight(.medium))
         }
     }
 }
@@ -127,14 +127,14 @@ struct OnboardingCleanedStep: View {
     let onContinue: () -> Void
 
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: Spacing.xLarge) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 48))
+                .font(.system(size: SymbolSize.hero))
                 .foregroundStyle(.green)
             Text("\(FileSizeFormatter.format(bytes)) cleaned")
-                .font(.system(size: 22, weight: .semibold))
+                .font(.title.weight(.semibold))
             Text("Caches and temporary files were removed directly. Any user files stay in the Trash until you empty it.")
-                .font(.system(size: 13))
+                .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 340)
@@ -148,23 +148,23 @@ struct OnboardingFullDiskAccessStep: View {
     let onSkip: () -> Void
 
     var body: some View {
-        VStack(spacing: 24) {
-            VStack(spacing: 8) {
+        VStack(spacing: Spacing.xxLarge) {
+            VStack(spacing: Spacing.small) {
                 Text("Want \(MCConstants.appName) to look deeper?")
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(.title.weight(.semibold))
                 Text("Some clutter hides in folders macOS keeps locked.")
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundStyle(.secondary)
             }
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Spacing.medium) {
                 promise("eye", "Only cleans when you say")
                 promise("icloud.slash", "Nothing leaves your Mac")
                 promise("trash", "User files stay safe in the Trash")
             }
             Text("macOS calls this Full Disk Access. Turn it off anytime in System Settings.")
-                .font(.system(size: 11))
+                .font(.subheadline)
                 .foregroundStyle(.tertiary)
-            VStack(spacing: 10) {
+            VStack(spacing: Spacing.medium) {
                 OnboardingPrimaryButton(title: "Let \(MCConstants.appName) in", systemImage: "arrow.up.right", action: onAllow)
                 Button("Not now", action: onSkip)
                     .buttonStyle(.bordered)
@@ -174,11 +174,11 @@ struct OnboardingFullDiskAccessStep: View {
     }
 
     private func promise(_ icon: String, _ text: String) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Spacing.medium) {
             Image(systemName: icon)
                 .frame(width: 20)
                 .foregroundStyle(.secondary)
-            Text(text).font(.system(size: 13))
+            Text(text).font(.body)
         }
     }
 }
@@ -190,13 +190,13 @@ struct OnboardingPrimaryButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.small) {
                 if let systemImage { Image(systemName: systemImage) }
                 Text(title)
             }
-            .font(.system(size: 14, weight: .semibold))
+            .font(.title3.weight(.semibold))
             .frame(minWidth: 220)
-            .padding(.vertical, 4)
+            .padding(.vertical, Spacing.xSmall)
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)

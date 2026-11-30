@@ -9,25 +9,25 @@ struct ReviewCheckbox: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
                     .fill(state == .off ? Color.white : Color(nsColor: .systemBlue))
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
                     .strokeBorder(state == .off ? Color.secondary.opacity(0.45) : Color(nsColor: .systemBlue), lineWidth: 1)
                 switch state {
                 case .on:
                     Image(systemName: "checkmark")
-                        .font(.system(size: 9.5, weight: .bold))
+                        .font(.caption.weight(.bold))
                         .foregroundStyle(.white)
                 case .mixed:
                     Image(systemName: "minus")
-                        .font(.system(size: 9.5, weight: .bold))
+                        .font(.caption.weight(.bold))
                         .foregroundStyle(.white)
                 case .off:
                     EmptyView()
                 }
             }
             .frame(width: 15, height: 15)
-            .padding(2)
+            .padding(Spacing.hairline)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -41,11 +41,11 @@ struct ReviewCategoryIcon: View {
     var isEmpty: Bool = false
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 6, style: .continuous)
+        RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
             .fill(isEmpty ? Color.secondary.opacity(0.1) : Color(nsColor: .systemBlue).opacity(0.12))
             .overlay(
                 Image(systemName: mainSymbol)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.body.weight(.medium))
                     .foregroundStyle(isEmpty ? Color.secondary : Color(nsColor: .systemBlue))
             )
             .frame(width: 26, height: 26)

@@ -8,12 +8,12 @@ struct OptimizationView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Spacing.xSmall) {
                     Text("Optimization")
-                        .font(.system(size: 22, weight: .bold))
+                        .font(.title.weight(.bold))
                         .foregroundStyle(.primary)
                     Text("See CPU and memory hogs and force-quit them")
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(.primary.opacity(0.6))
                 }
                 Spacer()
@@ -25,8 +25,8 @@ struct OptimizationView: View {
                 }
                 .help("Rescan startup items")
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 16)
+            .padding(.horizontal, Spacing.xxLarge)
+            .padding(.vertical, Spacing.large)
 
             Picker("Section", selection: Binding(
                 get: { appState.selectedOptimizationTab },
@@ -41,8 +41,8 @@ struct OptimizationView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .padding(.horizontal, 24)
-            .padding(.bottom, 10)
+            .padding(.horizontal, Spacing.xxLarge)
+            .padding(.bottom, Spacing.medium)
 
             Group {
                 if appState.selectedOptimizationTab == 0 {
@@ -52,13 +52,13 @@ struct OptimizationView: View {
                 } else if appState.selectedOptimizationTab == 5 {
                     SystemAssetAdvisorView()
                 } else if controller.isLoading {
-                    VStack(spacing: 12) {
+                    VStack(spacing: Spacing.medium) {
                         Spacer()
                         ProgressView()
                             .controlSize(.large)
                             .tint(.primary)
                         Text("Loading items...")
-                            .font(.system(size: 13))
+                            .font(.body)
                             .foregroundStyle(.primary.opacity(0.6))
                         Spacer()
                     }
@@ -73,14 +73,14 @@ struct OptimizationView: View {
                     }
                 }
             }
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .background(Surface.content)
+            .clipShape(RoundedRectangle(cornerRadius: CornerRadius.large))
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: CornerRadius.large)
                     .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
             )
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .padding(.horizontal, Spacing.xLarge)
+            .padding(.bottom, Spacing.xLarge)
         }
         .alert(controller.alertMessage, isPresented: $controller.showAlert) {
             Button("OK") { controller.showAlert = false }
@@ -91,13 +91,13 @@ struct OptimizationView: View {
     @ViewBuilder
     private func itemList(items: [AutoStartItem]) -> some View {
         if items.isEmpty {
-            VStack(spacing: 8) {
+            VStack(spacing: Spacing.small) {
                 Spacer()
                 Image(systemName: "tray")
-                    .font(.system(size: 32))
+                    .font(.largeTitle)
                     .foregroundStyle(.tertiary)
                 Text("No items found")
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundStyle(.secondary)
                 Spacer()
             }
@@ -128,7 +128,7 @@ private struct ItemRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Spacing.small) {
 
             if let icon {
                 Image(nsImage: icon)
@@ -136,31 +136,31 @@ private struct ItemRow: View {
                     .frame(width: 28, height: 28)
             } else {
                 Image(systemName: "app.dashed")
-                    .font(.system(size: 20))
+                    .font(.title)
                     .foregroundStyle(.tertiary)
                     .frame(width: 28, height: 28)
             }
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
                 Text(item.name)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.body.weight(.medium))
                     .lineLimit(1)
 
-                HStack(spacing: 6) {
+                HStack(spacing: Spacing.small) {
 
                     Text(item.sourceType.displayName)
-                        .font(.system(size: 9, weight: .medium))
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
+                        .font(.caption.weight(.medium))
+                        .padding(.horizontal, Spacing.xSmall)
+                        .padding(.vertical, Spacing.hairline)
                         .background(sourceTypeColor.opacity(0.2))
                         .foregroundStyle(sourceTypeColor)
                         .clipShape(Capsule())
 
                     if item.isSystem {
                         Text("System")
-                            .font(.system(size: 9, weight: .medium))
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1)
+                            .font(.caption.weight(.medium))
+                            .padding(.horizontal, Spacing.xSmall)
+                            .padding(.vertical, Spacing.hairline)
                             .background(.orange.opacity(0.2))
                             .foregroundStyle(.orange)
                             .clipShape(Capsule())
@@ -172,7 +172,7 @@ private struct ItemRow: View {
 
             if item.sourceType != .loginItem && item.isSystem {
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 10))
+                    .font(.caption)
                     .foregroundStyle(.tertiary)
             } else {
                 Toggle("", isOn: Binding(
@@ -186,14 +186,14 @@ private struct ItemRow: View {
             if item.hasConfigFile {
                 Button(action: onOpenConfig) {
                     Image(systemName: "folder")
-                        .font(.system(size: 11))
+                        .font(.subheadline)
                 }
                 .buttonStyle(.bordered)
                 .help("Show config in Finder")
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 2)
+        .padding(.vertical, Spacing.hairline)
     }
 
     private var sourceTypeColor: Color {

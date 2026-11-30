@@ -12,17 +12,17 @@ struct UninstallerView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Spacing.xSmall) {
                     Text("Uninstaller")
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.title.weight(.semibold))
                         .foregroundStyle(.primary)
                     Text("Completely remove apps and their leftover files")
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
                 if !controller.isLoading && !controller.filteredApps.isEmpty {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Spacing.small) {
                         Button("Select All") {
                             for app in controller.filteredApps where !controller.safetyGuard.isProtectedApp(app.bundleIdentifier) {
                                 controller.checkedAppIDs.insert(app.id)
@@ -42,21 +42,21 @@ struct UninstallerView: View {
                     }
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 16)
+            .padding(.horizontal, Spacing.xxLarge)
+            .padding(.vertical, Spacing.large)
 
             if controller.isLoading {
                 Spacer()
-                VStack(spacing: 12) {
+                VStack(spacing: Spacing.medium) {
                     ProgressView()
                         .controlSize(.large)
                     Text("Discovering installed apps...")
-                        .font(.system(size: 13))
+                        .font(.body)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
             } else {
-                HStack(spacing: 10) {
+                HStack(spacing: Spacing.medium) {
                     TextField("Search apps...", text: $controller.searchText)
                         .textFieldStyle(.roundedBorder)
 
@@ -69,8 +69,8 @@ struct UninstallerView: View {
                     .labelsHidden()
                     .frame(width: 240)
                 }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 10)
+                .padding(.horizontal, Spacing.xxLarge)
+                .padding(.bottom, Spacing.medium)
 
                 VStack(spacing: 0) {
                     HSplitView {
@@ -80,25 +80,25 @@ struct UninstallerView: View {
                         if let app = controller.selectedApp {
                             appDetailView(app)
                                 .frame(minWidth: 300)
-                                .background(Color.white)
+                                .background(Surface.content)
                         } else {
                             VStack {
                                 Spacer()
                                 Text("Select an app to see its files")
                                     .foregroundStyle(.secondary)
-                                    .font(.system(size: 13))
+                                    .font(.body)
                                 Spacer()
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(Color.white)
+                            .background(Surface.content)
                         }
                     }
 
                     if !controller.checkedApps.isEmpty {
                         Divider()
-                        HStack(spacing: 12) {
+                        HStack(spacing: Spacing.medium) {
                             Text("\(controller.checkedApps.count) app\(controller.checkedApps.count == 1 ? "" : "s") selected - \(FileSizeFormatter.format(controller.checkedTotalSize))")
-                                .font(.system(size: 12.5, weight: .medium))
+                                .font(.callout.weight(.medium))
                                 .foregroundStyle(.primary)
                             Spacer()
                             Button("Deselect All") {
@@ -115,22 +115,22 @@ struct UninstallerView: View {
                             .controlSize(.regular)
                             .disabled(controller.isUninstalling)
                         }
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, Spacing.large)
                         .frame(height: 48)
-                        .background(Color(white: 0.975))
+                        .background(Surface.subtle)
                     }
                 }
-                .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(Surface.content)
+                .clipShape(RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                         .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
                 )
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
+                .padding(.horizontal, Spacing.xLarge)
+                .padding(.bottom, Spacing.xLarge)
             }
         }
-        .background(Color.white)
+        .background(Surface.content)
         .task {
             await controller.loadApps()
             if let path = appState.pendingUninstallerAppPath {
@@ -211,7 +211,7 @@ struct UninstallerView: View {
         List {
             ForEach(controller.filteredApps) { app in
                 let isProtected = controller.safetyGuard.isProtectedApp(app.bundleIdentifier)
-                HStack(spacing: 8) {
+                HStack(spacing: Spacing.small) {
                     Toggle("", isOn: Binding(
                         get: { controller.checkedAppIDs.contains(app.id) },
                         set: { on in
@@ -227,14 +227,14 @@ struct UninstallerView: View {
                         controller.selectedApp = app
                         controller.loadAssociatedFiles(for: app)
                     } label: {
-                        HStack(spacing: 10) {
+                        HStack(spacing: Spacing.medium) {
                             Image(nsImage: AppIconProvider.icon(forPath: app.path.path(percentEncoded: false)))
                                 .resizable()
                                 .frame(width: 24, height: 24)
 
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: Spacing.hairline) {
                                 Text(app.name)
-                                    .font(.system(size: 13, weight: .medium))
+                                    .font(.body.weight(.medium))
                                     .foregroundStyle(.primary)
                                 Text(app.formattedSize)
                                     .font(.caption2)
@@ -245,9 +245,9 @@ struct UninstallerView: View {
 
                             if app.isUnused {
                                 Text("Unused")
-                                    .font(.system(size: 10))
-                                    .padding(.horizontal, 5)
-                                    .padding(.vertical, 1)
+                                    .font(.caption)
+                                    .padding(.horizontal, Spacing.xSmall)
+                                    .padding(.vertical, Spacing.hairline)
                                     .background(Color.secondary.opacity(0.12))
                                     .clipShape(Capsule())
                             }
@@ -256,23 +256,23 @@ struct UninstallerView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                .padding(.vertical, 2)
-                .padding(.horizontal, 4)
+                .padding(.vertical, Spacing.hairline)
+                .padding(.horizontal, Spacing.xSmall)
                 .background(controller.selectedApp?.id == app.id ? Color(nsColor: .systemBlue).opacity(0.12) : .clear)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .clipShape(RoundedRectangle(cornerRadius: CornerRadius.small))
             }
         }
         .listStyle(.inset)
     }
 
     private func appDetailView(_ app: AppInfo) -> some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Spacing.medium) {
             HStack {
                 Image(nsImage: AppIconProvider.icon(forPath: app.path.path(percentEncoded: false)))
                     .resizable()
                     .frame(width: 32, height: 32)
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Spacing.hairline) {
                     Text(app.name).font(.headline)
                     Text(app.bundleIdentifier).font(.caption).foregroundStyle(.secondary)
                     if let version = app.version {
@@ -287,12 +287,12 @@ struct UninstallerView: View {
                     Text(controller.isResetting
                          ? "Resetting..."
                          : "Uninstalling...")
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                 } else {
                     if controller.safetyGuard.isProtectedApp(app.bundleIdentifier) {
                         Text("Protected system app - can't be removed")
-                            .font(.system(size: 12))
+                            .font(.callout)
                             .foregroundStyle(.secondary)
                     } else {
                         Button("Uninstall") { appPendingUninstall = app }
@@ -317,25 +317,25 @@ struct UninstallerView: View {
                 Spacer()
                 ProgressView("Finding associated files...")
                     .tint(.secondary)
-                    .font(.system(size: 12))
+                    .font(.callout)
                 Spacer()
             } else if !controller.associatedFiles.isEmpty {
                 let totalSize = controller.associatedFiles.reduce(0 as UInt64) { $0 + $1.size }
                 HStack {
                     Text("\(controller.associatedFiles.count) associated files (\(FileSizeFormatter.format(totalSize)))")
-                        .font(.system(size: 11))
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Spacer()
                     Button("Select All") {
                         controller.selectedFiles = Set(controller.associatedFiles.map(\.url))
                     }
                     .buttonStyle(.borderless)
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     Button("None") {
                         controller.selectedFiles.removeAll()
                     }
                     .buttonStyle(.borderless)
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                 }
                 .padding(.horizontal)
 
@@ -353,19 +353,19 @@ struct UninstallerView: View {
 
                         Image(systemName: file.isDirectory ? "folder" : "doc")
                             .foregroundStyle(.secondary)
-                            .font(.system(size: 12))
+                            .font(.callout)
 
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(file.name).font(.system(size: 12))
+                        VStack(alignment: .leading, spacing: Spacing.hairline) {
+                            Text(file.name).font(.callout)
                             Text(file.url.deletingLastPathComponent().path(percentEncoded: false))
-                                .font(.system(size: 10))
+                                .font(.caption)
                                 .foregroundStyle(.tertiary)
                                 .lineLimit(1)
                         }
 
                         Spacer()
                         Text(file.formattedSize)
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.system(.subheadline, design: .monospaced))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -374,7 +374,7 @@ struct UninstallerView: View {
                 Spacer()
                 Text("No associated files found")
                     .foregroundStyle(.secondary)
-                    .font(.system(size: 12))
+                    .font(.callout)
                 Spacer()
             }
         }

@@ -8,18 +8,18 @@ struct FileHandlerView: View {
     var body: some View {
         VStack(spacing: 0) {
 
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.small) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
-                    .font(.system(size: 12))
+                    .font(.callout)
                 TextField("Search file type or app...",
                           text: $controller.searchText)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12))
+                    .font(.callout)
                 if !controller.searchText.isEmpty {
                     Button(action: { controller.searchText = "" }) {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 12))
+                            .font(.callout)
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.borderless)
@@ -30,19 +30,19 @@ struct FileHandlerView: View {
                     controller.showRestoreSheet = true
                 }) {
                     Image(systemName: "clock.arrow.circlepath")
-                        .font(.system(size: 12))
+                        .font(.callout)
                 }
                 .buttonStyle(.borderless)
                 .help("Version history")
                 Button(action: { controller.loadHandlers() }) {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 12))
+                        .font(.callout)
                 }
                 .buttonStyle(.borderless)
                 .help("Refresh")
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.horizontal, Spacing.medium)
+            .padding(.vertical, Spacing.small)
 
             Divider()
 
@@ -54,23 +54,23 @@ struct FileHandlerView: View {
                 Spacer()
             } else if controller.handlers.isEmpty {
                 Spacer()
-                VStack(spacing: 12) {
+                VStack(spacing: Spacing.medium) {
                     Image(systemName: "doc.badge.gearshape")
-                        .font(.system(size: 32))
+                        .font(.largeTitle)
                         .foregroundStyle(.tertiary)
                     Text("No custom file associations")
-                        .font(.system(size: 13))
+                        .font(.body)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
             } else if controller.filteredHandlers.isEmpty {
                 Spacer()
-                VStack(spacing: 12) {
+                VStack(spacing: Spacing.medium) {
                     Image(systemName: "magnifyingglass")
-                        .font(.system(size: 32))
+                        .font(.largeTitle)
                         .foregroundStyle(.tertiary)
                     Text("No matching results")
-                        .font(.system(size: 13))
+                        .font(.body)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -115,13 +115,13 @@ struct FileHandlerView: View {
             Divider()
 
             if controller.backups.isEmpty {
-                VStack(spacing: 12) {
+                VStack(spacing: Spacing.medium) {
                     Spacer()
                     Image(systemName: "clock.badge.questionmark")
-                        .font(.system(size: 32))
+                        .font(.largeTitle)
                         .foregroundStyle(.tertiary)
                     Text("No backups available")
-                        .font(.system(size: 13))
+                        .font(.body)
                         .foregroundStyle(.secondary)
                     Spacer()
                 }
@@ -152,9 +152,9 @@ private struct BackupRowView: View {
         HStack {
             Image(systemName: "doc.badge.clock")
                 .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
                 Text(formattedDate)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.body.weight(.medium))
                 Text(url.lastPathComponent)
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
@@ -163,12 +163,12 @@ private struct BackupRowView: View {
             Spacer()
             Button(action: onRestore) {
                 Text("Restore")
-                    .font(.system(size: 12))
+                    .font(.callout)
             }
             .buttonStyle(.bordered)
             .disabled(isRestoring)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, Spacing.hairline)
     }
 
     private var formattedDate: String {
@@ -182,7 +182,7 @@ private struct HandlerRowView: View {
     let onDelete: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Spacing.small) {
 
             if let info = appInfo {
                 Image(nsImage: info.icon)
@@ -190,14 +190,14 @@ private struct HandlerRowView: View {
                     .frame(width: 28, height: 28)
             } else {
                 Image(systemName: "app.dashed")
-                    .font(.system(size: 20))
+                    .font(.title)
                     .foregroundStyle(.tertiary)
                     .frame(width: 28, height: 28)
             }
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
                 Text(handler.fileTypeDescription)
-                    .font(.system(size: 13, weight: .medium, design: .monospaced))
+                    .font(.system(.body, design: .monospaced).weight(.medium))
                     .lineLimit(1)
 
                 if let ct = handler.contentType {
@@ -214,9 +214,9 @@ private struct HandlerRowView: View {
             Spacer()
 
             if let info = appInfo {
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: .trailing, spacing: Spacing.hairline) {
                     Text(info.name)
-                        .font(.system(size: 13))
+                        .font(.body)
                     if let bid = handler.appBundleIdentifier {
                         Text(bid)
                             .font(.caption2)
@@ -226,18 +226,18 @@ private struct HandlerRowView: View {
                 }
             } else {
                 Text("Unknown app")
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundStyle(.secondary)
             }
 
             Button(action: onDelete) {
                 Image(systemName: "trash")
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.red)
             }
             .buttonStyle(.borderless)
             .help("Remove (auto-backup created)")
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, Spacing.hairline)
     }
 }

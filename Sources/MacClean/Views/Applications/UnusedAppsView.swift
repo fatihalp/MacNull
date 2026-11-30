@@ -10,11 +10,11 @@ struct UnusedAppsView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Spacing.xSmall) {
                     Text("Unused Apps")
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.title.weight(.semibold))
                     Text("Apps you have not opened recently, sorted by how much space they use. One click hands them to the Uninstaller.")
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -49,27 +49,27 @@ struct UnusedAppsView: View {
                 }
                 .disabled(controller.isLoading)
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 16)
+            .padding(.horizontal, Spacing.xxLarge)
+            .padding(.vertical, Spacing.large)
 
             VStack(spacing: 0) {
                 if controller.isLoading || controller.isUninstalling {
-                    VStack(spacing: 12) {
+                    VStack(spacing: Spacing.medium) {
                         Spacer()
                         ProgressView().controlSize(.large)
                         Text(controller.isUninstalling ? "Uninstalling..." : "Looking for unused apps...")
-                            .font(.system(size: 13))
+                            .font(.body)
                             .foregroundStyle(.secondary)
                         Spacer()
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if UnusedApps.usageDataUnavailable(in: controller.records) {
-                    VStack(spacing: 8) {
+                    VStack(spacing: Spacing.small) {
                         Spacer()
                         Text("Spotlight has no usage history for your apps")
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.body.weight(.medium))
                         Text("MacNull can't tell which apps are unused. Check that Spotlight indexing is turned on.")
-                            .font(.system(size: 12))
+                            .font(.callout)
                             .foregroundStyle(.secondary)
                         Spacer()
                     }
@@ -84,7 +84,7 @@ struct UnusedAppsView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     List(controller.apps) { app in
-                        HStack(spacing: 12) {
+                        HStack(spacing: Spacing.medium) {
                             Toggle("", isOn: Binding(
                                 get: { controller.selectedPaths.contains(app.path) },
                                 set: { on in
@@ -98,42 +98,42 @@ struct UnusedAppsView: View {
                             Image(nsImage: AppIconProvider.icon(forPath: app.path))
                                 .resizable()
                                 .frame(width: 28, height: 28)
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 6) {
+                            VStack(alignment: .leading, spacing: Spacing.hairline) {
+                                HStack(spacing: Spacing.small) {
                                     Text(app.name)
-                                        .font(.system(size: 13, weight: .medium))
+                                        .font(.body.weight(.medium))
                                     if app.runsInBackground {
                                         Text("Background")
-                                            .font(.system(size: 10))
-                                            .padding(.horizontal, 5)
-                                            .padding(.vertical, 1)
+                                            .font(.caption)
+                                            .padding(.horizontal, Spacing.xSmall)
+                                            .padding(.vertical, Spacing.hairline)
                                             .background(Color.secondary.opacity(0.12))
                                             .clipShape(Capsule())
                                     }
                                 }
                                 Text(subtitle(for: app))
-                                    .font(.system(size: 11))
+                                    .font(.subheadline)
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
                             Text(FileSizeFormatter.format(app.totalBytes))
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.callout.weight(.medium))
                                 .foregroundStyle(.secondary)
                             Button("Uninstall...") {
                                 appState.openUninstaller(forAppPath: app.path)
                             }
                             .buttonStyle(.bordered)
                         }
-                        .padding(.vertical, 2)
+                        .padding(.vertical, Spacing.hairline)
                     }
                     .listStyle(.inset)
                 }
 
                 if !controller.selectedApps.isEmpty && !controller.isLoading && !controller.isUninstalling {
                     Divider()
-                    HStack(spacing: 12) {
+                    HStack(spacing: Spacing.medium) {
                         Text("\(controller.selectedApps.count) app\(controller.selectedApps.count == 1 ? "" : "s") selected - \(FileSizeFormatter.format(controller.selectedTotalBytes))")
-                            .font(.system(size: 12.5, weight: .medium))
+                            .font(.callout.weight(.medium))
                         Spacer()
                         Button("Deselect All") {
                             controller.selectedPaths.removeAll()
@@ -146,21 +146,21 @@ struct UnusedAppsView: View {
                         .buttonStyle(.borderedProminent)
                         .tint(.red)
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, Spacing.large)
                     .frame(height: 48)
-                    .background(Color(white: 0.975))
+                    .background(Surface.subtle)
                 }
             }
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(Surface.content)
+            .clipShape(RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: CornerRadius.medium, style: .continuous)
                     .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
             )
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .padding(.horizontal, Spacing.xLarge)
+            .padding(.bottom, Spacing.xLarge)
         }
-        .background(Color.white)
+        .background(Surface.content)
         .task { await controller.reload() }
         .respondsToModuleShortcuts(
             onScan: { Task { await controller.reload() } },

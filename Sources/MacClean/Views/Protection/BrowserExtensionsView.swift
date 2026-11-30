@@ -9,11 +9,11 @@ struct BrowserExtensionsView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Spacing.xSmall) {
                     Text("Browser Extensions")
-                        .font(.system(size: 22, weight: .bold))
-                    Text(BrowserExtensionsStrings.subtitle)
-                        .font(.system(size: 12))
+                        .font(.title.weight(.bold))
+                    Text("Extensions from Chrome, Brave, Edge, Arc, Firefox, and Safari. Names that match known adware families are marked Suspicious.")
+                        .font(.callout)
                         .foregroundStyle(.primary.opacity(0.6))
                 }
                 Spacer()
@@ -24,16 +24,16 @@ struct BrowserExtensionsView: View {
                 }
                 .disabled(controller.isLoading || controller.isWorking)
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 16)
+            .padding(.horizontal, Spacing.xxLarge)
+            .padding(.vertical, Spacing.large)
 
             if !controller.isLoading && !controller.scan.safariListed {
-                Label(BrowserExtensionsStrings.safariUnavailable, systemImage: "exclamationmark.triangle")
-                    .font(.system(size: 12))
+                Label("Couldn't read the list of Safari extensions. Check Safari Settings > Extensions instead.", systemImage: "exclamationmark.triangle")
+                    .font(.callout)
                     .foregroundStyle(.orange)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 10)
+                    .padding(.horizontal, Spacing.xxLarge)
+                    .padding(.bottom, Spacing.medium)
             }
 
             Group {
@@ -41,8 +41,8 @@ struct BrowserExtensionsView: View {
                     VStack {
                         Spacer()
                         ProgressView().controlSize(.large)
-                        Text(BrowserExtensionsStrings.reading)
-                            .font(.system(size: 13))
+                        Text("Reading extensions...")
+                            .font(.body)
                             .foregroundStyle(.primary.opacity(0.6))
                         Spacer()
                     }
@@ -50,7 +50,7 @@ struct BrowserExtensionsView: View {
                 } else if controller.scan.records.isEmpty {
                     VStack {
                         Spacer()
-                        Text(BrowserExtensionsStrings.empty)
+                        Text("No extensions found in Chrome, Brave, Edge, Arc, Firefox, or Safari")
                             .foregroundStyle(.primary.opacity(0.4))
                         Spacer()
                     }
@@ -62,19 +62,19 @@ struct BrowserExtensionsView: View {
                     .listStyle(.inset)
                 }
             }
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .background(Surface.content)
+            .clipShape(RoundedRectangle(cornerRadius: CornerRadius.large))
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: CornerRadius.large)
                     .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
             )
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .padding(.horizontal, Spacing.xLarge)
+            .padding(.bottom, Spacing.xLarge)
         }
         .task { await controller.reload() }
         .respondsToModuleShortcuts(onScan: { Task { await controller.reload() } }, canScan: !controller.isLoading && !controller.isWorking)
         .alert(
-            BrowserExtensionsStrings.confirmTitle(for: pending),
+            pending?.confirmationTitle ?? "About this extension",
             isPresented: Binding(
                 get: { pending != nil },
                 set: { if !$0 { pending = nil } }
@@ -88,7 +88,7 @@ struct BrowserExtensionsView: View {
                 Task { await controller.remove(target) }
             }
         } message: { ext in
-            Text(BrowserExtensionsStrings.confirmMessage(for: ext))
+            Text(ext.confirmationMessage)
         }
         .alert(
             "Browser Extensions",
@@ -104,23 +104,23 @@ struct BrowserExtensionsView: View {
     }
 
     private func row(_ ext: BrowserExtensionRecord) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
+        HStack(spacing: Spacing.medium) {
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
+                HStack(spacing: Spacing.small) {
                     Text(ext.name)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.body.weight(.medium))
                     if ext.isSuspicious {
-                        tag(BrowserExtensionsStrings.suspicious, color: .red)
-                            .help(BrowserExtensionsStrings.suspiciousHelp)
+                        tag("Suspicious", color: .red)
+                            .help("The name matches a known adware family. This is a hint, not a confirmed detection.")
                     }
                     switch ext.origin {
-                    case .policy: tag(BrowserExtensionsStrings.policyTag, color: .orange)
-                    case .component: tag(BrowserExtensionsStrings.builtInTag, color: .gray)
+                    case .policy: tag("Installed by policy", color: .orange)
+                    case .component: tag("Built in", color: .gray)
                     case .user, .safariApp: EmptyView()
                     }
                 }
                 Text(detail(for: ext))
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -134,16 +134,16 @@ struct BrowserExtensionsView: View {
 
     private func tag(_ text: String, color: Color) -> some View {
         Text(text)
-            .font(.system(size: 10))
-            .padding(.horizontal, 5)
-            .padding(.vertical, 1)
+            .font(.caption)
+            .padding(.horizontal, Spacing.xSmall)
+            .padding(.vertical, Spacing.hairline)
             .background(color.opacity(0.2))
             .clipShape(Capsule())
     }
 
     private func detail(for ext: BrowserExtensionRecord) -> String {
         let date = ext.updatedAt?.formatted(date: .abbreviated, time: .omitted)
-            ?? BrowserExtensionsStrings.unknownDate
+            ?? "Unknown date"
         var parts = [ext.browser.label]
         if !ext.profile.isEmpty { parts.append(ext.profile) }
         parts.append(date)
@@ -153,7 +153,7 @@ struct BrowserExtensionsView: View {
     private func actionLabel(for ext: BrowserExtensionRecord) -> String {
         switch ext.origin {
         case .safariApp: "Open in Settings"
-        case .policy, .component: BrowserExtensionsStrings.details
+        case .policy, .component: "Details"
         case .user: "Remove"
         }
     }

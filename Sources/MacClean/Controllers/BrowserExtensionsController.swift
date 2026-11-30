@@ -28,7 +28,7 @@ final class BrowserExtensionsController {
         guard !isWorking else { return }
         isWorking = true
         let outcome = await client.applyRemoval(record)
-        message = BrowserExtensionsStrings.message(for: outcome)
+        message = outcome.userMessage
         if outcome == .trashed { scan = await client.list() }
         isWorking = false
     }

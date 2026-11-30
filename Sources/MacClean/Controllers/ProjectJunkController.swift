@@ -24,17 +24,11 @@ final class ProjectJunkController {
     @ObservationIgnored private var cleanGeneration = 0
     private let scanner = ProjectJunkScanner()
 
-    static var findingPhase: String {
-        "Finding projects..."
-    }
+    static let findingPhase = "Finding projects..."
 
-    static var measuringPhase: String {
-        "Measuring folders..."
-    }
+    static let measuringPhase = "Measuring folders..."
 
-    static var checkingGitPhase: String {
-        "Checking Git status..."
-    }
+    static let checkingGitPhase = "Checking Git status..."
 
     @ObservationIgnored lazy var availableDefaultRoots: [URL] = ProjectJunkScanner.defaultProjectRoots()
 
@@ -48,6 +42,26 @@ final class ProjectJunkController {
             }
             return url.lastPathComponent
         }
+    }
+
+    func selectAll() {
+        select { _ in true }
+    }
+
+    func selectCleanGitRepositories() {
+        select { gitStatuses[$0.projectPath].map { !$0.hasUnsavedWork } ?? false }
+    }
+
+    func selectLargerThanOneGigabyte() {
+        select { $0.bytes >= 1_000_000_000 }
+    }
+
+    func deselectAll() {
+        selectedItems.removeAll()
+    }
+
+    private func select(where isIncluded: (ProjectJunkItem) -> Bool) {
+        selectedItems = Set(items.filter(isIncluded).map { URL(filePath: $0.path, directoryHint: .isDirectory) })
     }
 
     func scanDefaultRoots() {

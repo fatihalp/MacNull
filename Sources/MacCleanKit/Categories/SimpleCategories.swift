@@ -12,10 +12,6 @@ public struct UserCacheCategory: JunkCategory {
                 excludedPaths: MCConstants.userCachesExcludedPaths
             ),
             ScanTarget(
-                path: MCConstants.coreSpotlightPipelineStorage,
-                recursive: false
-            ),
-            ScanTarget(
                 path: MCConstants.assistantLLMCache,
                 recursive: false
             ),

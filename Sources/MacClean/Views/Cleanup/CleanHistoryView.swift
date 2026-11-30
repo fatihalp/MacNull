@@ -9,11 +9,11 @@ struct CleanHistoryView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Spacing.xSmall) {
                     Text("Clean History")
-                        .font(.system(size: 22, weight: .bold))
+                        .font(.title.weight(.bold))
                     Text("Put a whole clean back in one click. Items already emptied from the Trash, or with a new file at their original place, are skipped.")
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.primary.opacity(0.6))
                 }
                 Spacer()
@@ -29,8 +29,8 @@ struct CleanHistoryView: View {
                     Label("Refresh", systemImage: "arrow.clockwise")
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 16)
+            .padding(.horizontal, Spacing.xxLarge)
+            .padding(.vertical, Spacing.large)
 
             Group {
                 if controller.sessions.isEmpty {
@@ -44,16 +44,16 @@ struct CleanHistoryView: View {
                 } else {
                     List(controller.sessions) { session in
                         HStack {
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: Spacing.hairline) {
                                 Text(session.date.formatted(date: .abbreviated, time: .shortened))
-                                    .font(.system(size: 13, weight: .medium))
+                                    .font(.body.weight(.medium))
                                 Text("\(Self.itemCount(session.items.count)) - \(FileSizeFormatter.format(session.totalBytes))")
-                                    .font(.system(size: 11))
+                                    .font(.subheadline)
                                     .foregroundStyle(.secondary)
                                 if session.isPartial {
                                     Label("Partly restorable",
                                           systemImage: "exclamationmark.triangle")
-                                        .font(.system(size: 11))
+                                        .font(.subheadline)
                                         .foregroundStyle(.orange)
                                 }
                             }
@@ -68,14 +68,14 @@ struct CleanHistoryView: View {
                     .listStyle(.inset)
                 }
             }
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .background(Surface.content)
+            .clipShape(RoundedRectangle(cornerRadius: CornerRadius.large))
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: CornerRadius.large)
                     .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
             )
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .padding(.horizontal, Spacing.xLarge)
+            .padding(.bottom, Spacing.xLarge)
         }
         .task { await controller.reload() }
         .alert(

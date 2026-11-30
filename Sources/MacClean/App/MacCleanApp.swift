@@ -23,10 +23,8 @@ struct MacCleanApp: App {
                 }
             }
                 .environment(appState)
-                .preferredColorScheme(.light)
                 .frame(minWidth: 880, minHeight: 580)
                 .onAppear {
-                    AppearanceManager.apply(.light)
                     syncMenuBarOnLaunch()
                     appState.selfUpdateController.startMonitoring()
                 }
@@ -92,8 +90,7 @@ struct MacCleanApp: App {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
-        UserDefaults.standard.set(AppearanceMode.light.rawValue, forKey: AppearanceManager.defaultsKey)
-        AppearanceManager.apply(.light)
+        AppearanceManager.apply(AppearanceManager.storedMode)
         MenuBarLauncher.shared.startWatchingHelperTermination()
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
