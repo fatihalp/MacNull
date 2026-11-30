@@ -102,6 +102,8 @@ public actor CleaningEngine {
             let chunk = Array(items[startIndex..<endIndex])
             startIndex = endIndex
 
+            var chunkLogs: [String] = []
+            chunkLogs.reserveCapacity(chunk.count)
             processChunk(
                 chunk, mode: mode,
                 removedCount: &removedCount,
@@ -109,8 +111,10 @@ public actor CleaningEngine {
                 removedURLs: &removedURLs,
                 errors: &errors,
                 skippedCount: &skippedCount,
-                trashedItems: &trashedItems
+                trashedItems: &trashedItems,
+                logBuffer: &chunkLogs
             )
+            flushLogLines(chunkLogs)
             processedSoFar += chunk.count
 
             onProgress?(Progress(
@@ -143,8 +147,10 @@ public actor CleaningEngine {
         removedURLs: inout Set<URL>,
         errors: inout [CleanError],
         skippedCount: inout Int,
-        trashedItems: inout [TrashedItem]
+        trashedItems: inout [TrashedItem],
+        logBuffer: inout [String]
     ) {
+        let timestamp = Date().formatted(.iso8601)
         for item in chunk {
             if Task.isCancelled { break }
 
@@ -161,14 +167,14 @@ public actor CleaningEngine {
 
             let realSize: UInt64 = item.size > 0
                 ? item.size
-                : (item.isDirectory ? Self.recursiveAllocatedSize(of: item.url) : item.size)
+                : (item.isDirectory ? DirectorySizing.allocatedSize(of: item.url) : item.size)
 
             switch mode {
             case .dryRun:
                 removedCount += 1
                 freedBytes += realSize
                 removedURLs.insert(item.url)
-                logOperation(path: item.url, size: realSize, dryRun: true)
+                logBuffer.append(Self.formatOperationLog(timestamp: timestamp, path: item.url, size: realSize, dryRun: true))
 
             case .trash where SafetyGuard.isInTrash(item.url):
                 do {
@@ -176,16 +182,16 @@ public actor CleaningEngine {
                     removedCount += 1
                     freedBytes += realSize
                     removedURLs.insert(item.url)
-                    logOperation(path: item.url, size: realSize, dryRun: false)
+                    logBuffer.append(Self.formatOperationLog(timestamp: timestamp, path: item.url, size: realSize, dryRun: false))
                 } catch let nsError as NSError where Self.isBenignMissingFile(nsError) {
                     skippedCount += 1
-                    logSkip(path: item.url, reason: "already gone")
+                    logBuffer.append("\(timestamp) [SKIP] \(item.url.path(percentEncoded: false)) - already gone\n")
                 } catch {
                     let msg = error.localizedDescription
                     errors.append(CleanError(
                         path: item.url.path(percentEncoded: false), error: msg
                     ))
-                    logError(path: item.url, reason: msg)
+                    logBuffer.append("\(timestamp) [ERROR] \(item.url.path(percentEncoded: false)) - \(msg)\n")
                 }
 
             case .trash:
@@ -200,17 +206,16 @@ public actor CleaningEngine {
                             TrashedItem(originalURL: item.url, trashURL: trashURL, bytes: realSize)
                         )
                     }
-                    logOperation(path: item.url, size: realSize, dryRun: false)
+                    logBuffer.append(Self.formatOperationLog(timestamp: timestamp, path: item.url, size: realSize, dryRun: false))
                 } catch let nsError as NSError where Self.isBenignMissingFile(nsError) {
-
                     skippedCount += 1
-                    logSkip(path: item.url, reason: "already gone")
+                    logBuffer.append("\(timestamp) [SKIP] \(item.url.path(percentEncoded: false)) - already gone\n")
                 } catch {
                     let msg = error.localizedDescription
                     errors.append(CleanError(
                         path: item.url.path(percentEncoded: false), error: msg
                     ))
-                    logError(path: item.url, reason: msg)
+                    logBuffer.append("\(timestamp) [ERROR] \(item.url.path(percentEncoded: false)) - \(msg)\n")
                 }
 
             case .permanent:
@@ -219,41 +224,25 @@ public actor CleaningEngine {
                     removedCount += 1
                     freedBytes += realSize
                     removedURLs.insert(item.url)
-                    logOperation(path: item.url, size: realSize, dryRun: false)
+                    logBuffer.append(Self.formatOperationLog(timestamp: timestamp, path: item.url, size: realSize, dryRun: false))
                 } catch let nsError as NSError where Self.isBenignMissingFile(nsError) {
                     skippedCount += 1
-                    logSkip(path: item.url, reason: "already gone")
+                    logBuffer.append("\(timestamp) [SKIP] \(item.url.path(percentEncoded: false)) - already gone\n")
                 } catch {
                     let msg = error.localizedDescription
                     errors.append(CleanError(
                         path: item.url.path(percentEncoded: false), error: msg
                     ))
-                    logError(path: item.url, reason: msg)
+                    logBuffer.append("\(timestamp) [ERROR] \(item.url.path(percentEncoded: false)) - \(msg)\n")
                 }
             }
         }
     }
 
-    private static func recursiveAllocatedSize(of url: URL) -> UInt64 {
-        let fm = FileManager.default
-        guard let enumerator = fm.enumerator(
-            at: url,
-            includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .isRegularFileKey, .linkCountKey],
-            options: []
-        ) else { return 0 }
-
-        var total: UInt64 = 0
-        var hardLinks = HardLinkTracker()
-        for case let fileURL as URL in enumerator {
-            let values = try? fileURL.resourceValues(forKeys: [
-                .totalFileAllocatedSizeKey, .isRegularFileKey, .linkCountKey,
-            ])
-            if values?.isRegularFile == true,
-               hardLinks.shouldCount(fileURL, linkCount: values?.linkCount) {
-                total += UInt64(values?.totalFileAllocatedSize ?? 0)
-            }
-        }
-        return total
+    private static func formatOperationLog(timestamp: String, path: URL, size: UInt64, dryRun: Bool) -> String {
+        let sizeStr = FileSizeFormatter.format(size)
+        let prefix = dryRun ? "[DRY-RUN]" : "[REMOVED]"
+        return "\(timestamp) \(prefix) \(path.path(percentEncoded: false)) (\(sizeStr))\n"
     }
 
     private static func isBenignMissingFile(_ error: NSError) -> Bool {
@@ -268,21 +257,8 @@ public actor CleaningEngine {
         return false
     }
 
-    private nonisolated func logOperation(path: URL, size: UInt64, dryRun: Bool) {
-        let sizeStr = FileSizeFormatter.format(size)
-        let prefix = dryRun ? "[DRY-RUN]" : "[REMOVED]"
-        appendLogLine("\(prefix) \(path.path(percentEncoded: false)) (\(sizeStr))")
-    }
-
-    private nonisolated func logError(path: URL, reason: String) {
-        appendLogLine("[ERROR] \(path.path(percentEncoded: false)) - \(reason)")
-    }
-
-    private nonisolated func logSkip(path: URL, reason: String) {
-        appendLogLine("[SKIP] \(path.path(percentEncoded: false)) - \(reason)")
-    }
-
-    private nonisolated func appendLogLine(_ body: String) {
+    private nonisolated func flushLogLines(_ lines: [String]) {
+        guard !lines.isEmpty else { return }
         let fm = FileManager.default
         let logDir = MCConstants.operationLogDir
         let logFile = MCConstants.operationLogFile
@@ -291,15 +267,13 @@ public actor CleaningEngine {
             try? fm.createDirectory(at: logDir, withIntermediateDirectories: true)
         }
 
-        let timestamp = ISO8601DateFormatter().string(from: Date())
-        let line = "\(timestamp) \(body)\n"
-
-        guard let data = line.data(using: .utf8) else { return }
+        let payload = lines.joined()
+        guard let data = payload.data(using: .utf8) else { return }
         if fm.fileExists(atPath: logFile.path(percentEncoded: false)) {
             if let handle = try? FileHandle(forWritingTo: logFile) {
-                handle.seekToEndOfFile()
-                handle.write(data)
-                handle.closeFile()
+                defer { try? handle.close() }
+                _ = try? handle.seekToEnd()
+                try? handle.write(contentsOf: data)
             }
         } else {
             try? data.write(to: logFile)

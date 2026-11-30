@@ -92,13 +92,22 @@ public final class LaunchServicesService: @unchecked Sendable {
 
     private static let maxBackups = 20
 
+    public static func formattedBackupDate(for url: URL) -> String {
+        let isoStr = url.lastPathComponent
+            .replacingOccurrences(of: "launchservices-", with: "")
+            .replacingOccurrences(of: ".plist", with: "")
+            .replacingOccurrences(of: "_", with: ":")
+        let style = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+        if let date = try? style.parse(isoStr) {
+            return date.formatted(date: .abbreviated, time: .standard)
+        }
+        return url.lastPathComponent
+    }
+
     public func backup() throws {
         let src = URL(fileURLWithPath: plistPath)
         guard FileManager.default.fileExists(atPath: plistPath) else { return }
-        let fm = ISO8601DateFormatter()
-        fm.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let ts = fm.string(from: Date())
-
+        let ts = Date().formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
             .replacingOccurrences(of: ":", with: "_")
         var dst = backupDir.appending(path: "launchservices-\(ts).plist")
 

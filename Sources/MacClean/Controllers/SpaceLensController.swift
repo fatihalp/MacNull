@@ -56,14 +56,34 @@ final class SpaceLensController {
 
     var nav = SpaceLensNavigation(root: MCConstants.home)
     var layoutMode: LayoutMode = .split
-    var sortOrder: SortOrder = .size
-    var searchQuery = ""
+    var sortOrder: SortOrder = .size {
+        didSet {
+            if oldValue != sortOrder {
+                rebuildDisplayedCache()
+            }
+        }
+    }
+    var searchQuery = "" {
+        didSet {
+            if oldValue != searchQuery {
+                rebuildDisplayedCache()
+            }
+        }
+    }
     var hoveredNodeURL: URL?
     var selectedNodeURL: URL?
     var pendingTrashNode: FileNode?
 
+    private(set) var displayedChildren: [FileNode] = []
+    private(set) var treemapNodes: [TreemapNode] = []
+    private(set) var treemapRankByURL: [URL: Int] = [:]
+    private(set) var layoutRevision: UInt64 = 0
+
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     @ObservationIgnored private var nodeIndex: [URL: FileNode] = [:]
+    @ObservationIgnored private var cachedTreemapSize: CGSize = .zero
+    @ObservationIgnored private var cachedTreemapRevision: UInt64 = 0
+    @ObservationIgnored private var cachedTreemapRects: [TreemapRect] = []
     private let scanner = FileTreeScanner()
     private let engine: CleaningEngine
 
@@ -99,8 +119,29 @@ final class SpaceLensController {
         return Double(current.totalSize) / Double(root.totalSize)
     }
 
-    var displayedChildren: [FileNode] {
-        guard let current = currentNode else { return [] }
+    func treemapRects(in size: CGSize) -> [TreemapRect] {
+        guard size.width > 0, size.height > 0, !treemapNodes.isEmpty else { return [] }
+        if cachedTreemapSize == size && cachedTreemapRevision == layoutRevision {
+            return cachedTreemapRects
+        }
+        let rects = SquarifiedTreemap.layout(
+            nodes: treemapNodes,
+            in: CGRect(origin: .zero, size: size)
+        )
+        cachedTreemapSize = size
+        cachedTreemapRevision = layoutRevision
+        cachedTreemapRects = rects
+        return rects
+    }
+
+    private func rebuildDisplayedCache() {
+        guard let current = currentNode else {
+            displayedChildren = []
+            treemapNodes = []
+            treemapRankByURL = [:]
+            layoutRevision &+= 1
+            return
+        }
         let trimmed = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         let filtered: [FileNode]
         if trimmed.isEmpty {
@@ -112,16 +153,13 @@ final class SpaceLensController {
         }
         switch sortOrder {
         case .size:
-            return filtered.sorted { $0.totalSize > $1.totalSize }
+            displayedChildren = trimmed.isEmpty ? filtered : filtered.sorted { $0.totalSize > $1.totalSize }
         case .name:
-            return filtered.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            displayedChildren = filtered.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         case .items:
-            return filtered.sorted { $0.itemCount > $1.itemCount }
+            displayedChildren = filtered.sorted { $0.itemCount > $1.itemCount }
         }
-    }
-
-    var treemapNodes: [TreemapNode] {
-        displayedChildren
+        let nodes = displayedChildren
             .filter { $0.totalSize > 0 }
             .prefix(48)
             .map { child in
@@ -133,6 +171,9 @@ final class SpaceLensController {
                     fileExtension: child.fileExtension
                 )
             }
+        treemapNodes = nodes
+        treemapRankByURL = Dictionary(uniqueKeysWithValues: nodes.enumerated().map { ($0.element.url, $0.offset) })
+        layoutRevision &+= 1
     }
 
     var inspectedNode: FileNode? {
@@ -178,6 +219,7 @@ final class SpaceLensController {
             self.nodeIndex = index
             self.scannedRoot = tree
             self.currentNode = tree
+            self.rebuildDisplayedCache()
             self.isScanning = false
         }
     }
@@ -321,6 +363,7 @@ final class SpaceLensController {
         hoveredNodeURL = nil
         selectedNodeURL = nil
         currentNode = nodeIndex[nav.current] ?? scannedRoot
+        rebuildDisplayedCache()
     }
 
     private func removeSubtreeFromIndex(_ node: FileNode) {

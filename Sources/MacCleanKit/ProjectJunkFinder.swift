@@ -116,6 +116,21 @@ public enum ProjectJunkFinder {
     private static let vendorMarkers: Set<String> = ["composer.json", "go.mod"]
     private static let cmakeMarkers: Set<String> = ["CMakeLists.txt", "Makefile"]
 
+    public static let allProjectMarkers: Set<String> = {
+        var markers: Set<String> = [".git"]
+        markers.formUnion(nodeMarkers)
+        markers.formUnion(rustMarkers)
+        markers.formUnion(swiftMarkers)
+        markers.formUnion(pythonMarkers)
+        markers.formUnion(gradleMarkers)
+        markers.formUnion(mavenMarkers)
+        markers.formUnion(podsMarkers)
+        markers.formUnion(dartMarkers)
+        markers.formUnion(vendorMarkers)
+        markers.formUnion(cmakeMarkers)
+        return markers
+    }()
+
     public static func find(nodes: [ProjectTreeNode]) -> [ProjectJunkItem] {
         let byPath = Dictionary(nodes.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
         var candidates: [ProjectJunkItem] = []

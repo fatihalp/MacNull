@@ -41,43 +41,7 @@ private final class TreeScanProgress: @unchecked Sendable {
 }
 
 public actor FileTreeScanner {
-    private let resourceKeys: Set<URLResourceKey> = [
-        .fileSizeKey, .fileAllocatedSizeKey,
-        .totalFileSizeKey, .totalFileAllocatedSizeKey,
-        .isDirectoryKey, .isSymbolicLinkKey, .isPackageKey,
-        .contentModificationDateKey, .creationDateKey,
-        .contentTypeKey, .nameKey, .isHiddenKey,
-    ]
-
     public init() {}
-
-    public nonisolated func scan(root: URL, skipHidden: Bool = false) -> AsyncStream<FileItem> {
-        let keys = resourceKeys
-
-        return AsyncStream { continuation in
-            let options: FileManager.DirectoryEnumerationOptions = skipHidden
-                ? [.skipsHiddenFiles, .skipsPackageDescendants]
-                : [.skipsPackageDescendants]
-
-            guard let enumerator = FileManager.default.enumerator(
-                at: root,
-                includingPropertiesForKeys: Array(keys),
-                options: options
-            ) else {
-                continuation.finish()
-                return
-            }
-
-            while let obj = enumerator.nextObject() {
-                if Task.isCancelled { break }
-                guard let fileURL = obj as? URL else { continue }
-                guard let item = Self.makeFileItem(from: fileURL, keys: keys) else { continue }
-                continuation.yield(item)
-            }
-
-            continuation.finish()
-        }
-    }
 
     public func scanTree(
         root: URL,
@@ -293,23 +257,6 @@ public actor FileTreeScanner {
         }
 
         return (totalBytes, totalCount)
-    }
-
-    private static func makeFileItem(from url: URL, keys: Set<URLResourceKey>) -> FileItem? {
-        guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
-
-        return FileItem(
-            url: url,
-            name: values.name ?? url.lastPathComponent,
-            size: UInt64(values.totalFileSize ?? values.fileSize ?? 0),
-            allocatedSize: UInt64(values.totalFileAllocatedSize ?? values.fileAllocatedSize ?? 0),
-            isDirectory: values.isDirectory ?? false,
-            isSymlink: values.isSymbolicLink ?? false,
-            isPackage: values.isPackage ?? false,
-            contentType: values.contentType,
-            creationDate: values.creationDate,
-            modificationDate: values.contentModificationDate
-        )
     }
 }
 

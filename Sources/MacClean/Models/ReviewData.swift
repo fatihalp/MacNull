@@ -278,7 +278,7 @@ final class ReviewData: Sendable {
             let isDirectory = values?.isDirectory == true && values?.isSymbolicLink != true
             let size: UInt64
             if isDirectory {
-                size = quickDirectoryBytes(childURL)
+                size = DirectorySizing.allocatedSize(of: childURL, maxEntries: 50_000)
             } else {
                 size = UInt64(values?.totalFileAllocatedSize ?? values?.fileSize ?? 0)
             }
@@ -295,25 +295,6 @@ final class ReviewData: Sendable {
             ))
         }
         return result
-    }
-
-    private func quickDirectoryBytes(_ url: URL) -> UInt64 {
-        guard let enumerator = FileManager.default.enumerator(
-            at: url,
-            includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .fileSizeKey, .isRegularFileKey],
-            options: []
-        ) else { return 0 }
-        var total: UInt64 = 0
-        var count = 0
-        for case let fileURL as URL in enumerator {
-            count += 1
-            if count > 50_000 { break }
-            let values = try? fileURL.resourceValues(forKeys: [.totalFileAllocatedSizeKey, .fileSizeKey, .isRegularFileKey])
-            if values?.isRegularFile == true {
-                total += UInt64(values?.totalFileAllocatedSize ?? values?.fileSize ?? 0)
-            }
-        }
-        return total
     }
 
     func selectedURLs(flags: [Bool]) -> Set<URL> {

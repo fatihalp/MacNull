@@ -38,6 +38,8 @@ public struct PackageManagerCachesCategory: JunkCategory {
             MCConstants.puppeteerCache,
             MCConstants.vcpkgCache,
             MCConstants.vcpkgDownloads,
+            MCConstants.vcpkgBuildtrees,
+            MCConstants.vcpkgPackages,
             MCConstants.turboHomeCache,
         ].map { ScanTarget(path: $0, recursive: false) }
     }

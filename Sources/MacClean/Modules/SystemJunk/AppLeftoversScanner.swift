@@ -45,7 +45,7 @@ public enum AppLeftoversScanner {
                 else { continue }
                 guard seenURLs.insert(entry.standardizedFileURL).inserted else { continue }
 
-                let size = directorySize(at: entry)
+                let size = DirectorySizing.allocatedSize(of: entry)
                 guard size > 0 else { continue }
                 let isDir = (try? entry.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? true
                 items.append(FileItem(
@@ -78,29 +78,5 @@ public enum AppLeftoversScanner {
             }
         }
         return ids
-    }
-
-    private static func directorySize(at url: URL) -> UInt64 {
-        let fm = FileManager.default
-        var values = try? url.resourceValues(forKeys: [.isDirectoryKey, .totalFileAllocatedSizeKey, .fileAllocatedSizeKey])
-        if values?.isDirectory != true {
-            return UInt64(values?.totalFileAllocatedSize ?? values?.fileAllocatedSize ?? 0)
-        }
-        var total: UInt64 = 0
-        var hardLinks = HardLinkTracker()
-        if let enumerator = fm.enumerator(
-            at: url,
-            includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .fileAllocatedSizeKey, .isRegularFileKey, .linkCountKey],
-            options: []
-        ) {
-            for case let fileURL as URL in enumerator {
-                if Task.isCancelled { break }
-                values = try? fileURL.resourceValues(forKeys: [.totalFileAllocatedSizeKey, .fileAllocatedSizeKey, .isRegularFileKey, .linkCountKey])
-                guard values?.isRegularFile == true,
-                      hardLinks.shouldCount(fileURL, linkCount: values?.linkCount) else { continue }
-                total += UInt64(values?.totalFileAllocatedSize ?? values?.fileAllocatedSize ?? 0)
-            }
-        }
-        return total
     }
 }

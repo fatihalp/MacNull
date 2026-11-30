@@ -15,37 +15,107 @@ public struct ProjectJunkScanner: Sendable {
         ".pytest_cache", ".gradle", ".dart_tool",
     ]
 
+    private static let excludedTopLevelHomeDirectories: Set<String> = [
+        "Library", "Applications", "Movies", "Music", "Pictures", "Public", "Downloads",
+    ]
+
+    private static let nonCollapsibleHomeChildren: Set<String> = [
+        "Documents", "Desktop",
+    ]
+
+    private static let maxDiscoveryDepth = 4
+    private static let maxDiscoveryDirectories = 2_000
+
     public static func defaultProjectRoots(
         home: URL = FileManager.default.homeDirectoryForCurrentUser
     ) -> [URL] {
-        let candidates = [
-            "Projects",
-            "Code",
-            "Developer",
-            "Development",
-            "workspace",
-            "github",
-            "repos",
-            "src",
-            "Documents/projects",
-            "Documents/Projects",
-            "Desktop/Projects",
-        ]
-        var seen: Set<String> = []
-        var result: [URL] = []
         let fm = FileManager.default
-        for rel in candidates {
-            let url = home.appending(path: rel, directoryHint: .isDirectory)
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: url.path(percentEncoded: false), isDirectory: &isDir),
-                  isDir.boolValue,
-                  isAllowedRoot(url) else { continue }
-            let norm = normalized(url.resolvingSymlinksInPath()).lowercased()
-            if seen.insert(norm).inserted {
-                result.append(url)
+        let resolvedHome = home.resolvingSymlinksInPath()
+        let homePath = normalized(resolvedHome)
+        let markers = ProjectJunkFinder.allProjectMarkers
+        let resourceKeys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey, .isPackageKey]
+
+        var queue: [(url: URL, depth: Int)] = []
+        let topEntries = (try? fm.contentsOfDirectory(
+            at: resolvedHome,
+            includingPropertiesForKeys: Array(resourceKeys),
+            options: [.skipsHiddenFiles]
+        )) ?? []
+
+        for entry in topEntries {
+            let name = entry.lastPathComponent
+            if excludedTopLevelHomeDirectories.contains(name) || junkNames.contains(name) { continue }
+            guard let values = try? entry.resourceValues(forKeys: resourceKeys),
+                  values.isDirectory == true,
+                  values.isSymbolicLink != true,
+                  values.isPackage != true,
+                  isAllowedRoot(entry) else { continue }
+            queue.append((entry, 1))
+        }
+
+        var discoveredProjects: [URL] = []
+        var visited = 0
+        var head = 0
+
+        while head < queue.count && visited < maxDiscoveryDirectories {
+            let current = queue[head]
+            head += 1
+            visited += 1
+
+            let currentPath = normalized(current.url)
+            let childNames = (try? fm.contentsOfDirectory(atPath: currentPath)) ?? []
+            if childNames.contains(where: { markers.contains($0) }) {
+                discoveredProjects.append(current.url)
+                continue
+            }
+
+            guard current.depth < maxDiscoveryDepth else { continue }
+
+            for childName in childNames {
+                if childName.hasPrefix(".") || junkNames.contains(childName) { continue }
+                let childURL = current.url.appending(path: childName, directoryHint: .isDirectory)
+                guard let values = try? childURL.resourceValues(forKeys: resourceKeys),
+                      values.isDirectory == true,
+                      values.isSymbolicLink != true,
+                      values.isPackage != true else { continue }
+                queue.append((childURL, current.depth + 1))
             }
         }
-        return result
+
+        return collapseProjectRoots(discoveredProjects, homePath: homePath)
+    }
+
+    private static func collapseProjectRoots(_ projects: [URL], homePath: String) -> [URL] {
+        let nonCollapsibleParents: Set<String> = Set(
+            [homePath] + nonCollapsibleHomeChildren.map { homePath + "/" + $0 }
+        )
+
+        var byParent: [String: [URL]] = [:]
+        for project in projects {
+            let parentPath = normalized(project.deletingLastPathComponent())
+            byParent[parentPath, default: []].append(project)
+        }
+
+        var seen: Set<String> = []
+        var result: [URL] = []
+
+        for (parentPath, children) in byParent {
+            if children.count >= 2 && !nonCollapsibleParents.contains(parentPath) {
+                let key = parentPath.lowercased()
+                if seen.insert(key).inserted {
+                    result.append(URL(filePath: parentPath, directoryHint: .isDirectory))
+                }
+            } else {
+                for child in children {
+                    let key = normalized(child).lowercased()
+                    if seen.insert(key).inserted {
+                        result.append(child)
+                    }
+                }
+            }
+        }
+
+        return result.sorted { normalized($0).localizedStandardCompare(normalized($1)) == .orderedAscending }
     }
 
     static let walkShare = 0.4
@@ -207,23 +277,6 @@ public struct ProjectJunkScanner: Sendable {
     }
 
     static func directoryBytes(_ url: URL) -> UInt64 {
-        guard let enumerator = FileManager.default.enumerator(
-            at: url,
-            includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .isRegularFileKey, .linkCountKey],
-            options: []
-        ) else { return 0 }
-        var total: UInt64 = 0
-        var hardLinks = HardLinkTracker()
-        for case let fileURL as URL in enumerator {
-            if Task.isCancelled { break }
-            let values = try? fileURL.resourceValues(forKeys: [
-                .totalFileAllocatedSizeKey, .isRegularFileKey, .linkCountKey,
-            ])
-            if values?.isRegularFile == true,
-               hardLinks.shouldCount(fileURL, linkCount: values?.linkCount) {
-                total += UInt64(values?.totalFileAllocatedSize ?? 0)
-            }
-        }
-        return total
+        DirectorySizing.allocatedSize(of: url)
     }
 }

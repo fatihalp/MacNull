@@ -172,20 +172,7 @@ private struct BackupRowView: View {
     }
 
     private var formattedDate: String {
-
-        let isoStr = url.lastPathComponent
-            .replacingOccurrences(of: "launchservices-", with: "")
-            .replacingOccurrences(of: ".plist", with: "")
-            .replacingOccurrences(of: "_", with: ":")
-        let isoFmt = ISO8601DateFormatter()
-        isoFmt.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = isoFmt.date(from: isoStr) {
-            let display = DateFormatter()
-            display.dateStyle = .medium
-            display.timeStyle = .medium
-            return display.string(from: date)
-        }
-        return url.lastPathComponent
+        LaunchServicesService.formattedBackupDate(for: url)
     }
 }
 

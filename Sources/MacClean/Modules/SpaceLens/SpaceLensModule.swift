@@ -11,6 +11,3 @@ public struct SpaceLensModule: ScanModule {
 
     public func scan() async -> [ScanResult] { [] }
 }
-
-public extension VolumeInfo {
-}

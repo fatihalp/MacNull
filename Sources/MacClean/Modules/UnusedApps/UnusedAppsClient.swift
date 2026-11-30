@@ -1,3 +1,4 @@
+import AppKit
 import CoreServices
 import Foundation
 import MacCleanKit
@@ -7,6 +8,13 @@ public struct UnusedAppsClient: Sendable {
     private let pathFinder = AppPathFinder()
 
     public init() {}
+
+    @MainActor
+    public static func runningAppPaths() -> Set<String> {
+        Set(NSWorkspace.shared.runningApplications.compactMap {
+            $0.bundleURL?.path(percentEncoded: false)
+        })
+    }
 
     public func records(runningAppPaths: Set<String>) async -> [UnusedAppRecord] {
         let apps = await discovery.discoverApps()

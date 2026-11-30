@@ -19,6 +19,11 @@ public struct UserCacheCategory: JunkCategory {
                 path: MCConstants.assistantLLMCache,
                 recursive: false
             ),
+            ScanTarget(
+                path: MCConstants.xdgCacheHome,
+                recursive: false,
+                excludedPaths: MCConstants.xdgCacheExcludedPaths
+            ),
         ]
         if let darwinCache: URL = MCConstants.darwinUserCacheDir {
             list.append(ScanTarget(
@@ -164,6 +169,7 @@ public struct XcodeJunkCategory: JunkCategory {
             ScanTarget(path: MCConstants.xcodeArchives, recursive: false),
             ScanTarget(path: MCConstants.xcodeDeviceSupport, recursive: false),
             ScanTarget(path: MCConstants.coreSimulator.appending(path: "Caches"), recursive: false),
+            ScanTarget(path: MCConstants.coreSimulator.appending(path: "Temp"), recursive: false),
             ScanTarget(path: MCConstants.xcodePreviews, recursive: false),
             ScanTarget(path: MCConstants.userLibrary.appending(path: "Developer/Xcode/iOS Device Logs"), recursive: false),
             ScanTarget(path: MCConstants.userLibrary.appending(path: "Developer/Xcode/UserData/IB Support"), recursive: false),

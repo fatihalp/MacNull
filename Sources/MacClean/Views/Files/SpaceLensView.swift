@@ -338,9 +338,7 @@ struct SpaceLensView: View {
     }
 
     private func rankedListView(items: [FileNode]) -> some View {
-        let sizeRank = Dictionary(
-            uniqueKeysWithValues: controller.treemapNodes.enumerated().map { ($0.element.url, $0.offset) }
-        )
+        let sizeRank = controller.treemapRankByURL
 
         return ScrollView {
             LazyVStack(spacing: 2) {

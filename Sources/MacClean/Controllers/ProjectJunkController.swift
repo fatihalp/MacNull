@@ -36,8 +36,18 @@ final class ProjectJunkController {
         "Checking Git status..."
     }
 
-    var availableDefaultRoots: [URL] {
-        ProjectJunkScanner.defaultProjectRoots()
+    @ObservationIgnored lazy var availableDefaultRoots: [URL] = ProjectJunkScanner.defaultProjectRoots()
+
+    var availableDefaultRootDisplayNames: [String] {
+        let homePrefix = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path(percentEncoded: false)
+        return availableDefaultRoots.map { url in
+            let path = url.standardizedFileURL.path(percentEncoded: false)
+            if path.hasPrefix(homePrefix) {
+                let relative = path.dropFirst(homePrefix.count).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                return "~/" + relative
+            }
+            return url.lastPathComponent
+        }
     }
 
     func scanDefaultRoots() {

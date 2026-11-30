@@ -421,6 +421,10 @@ enum ReviewGrouping {
         if lower.contains("copilot") { return "Copilot" }
         if lower.contains("opencode") { return "Opencode" }
         if lower.contains("corespotlight") || lower.contains("pipelinestorage") { return "Spotlight Document Index" }
+        if lower.contains("google/chrome") { return "Google Chrome" }
+        if lower.contains("vcpkg") { return "vcpkg" }
+        if lower.contains("mediaanalysisd") { return "Media Analysis" }
+        if lower.contains("photoanalysisd") { return "Photo Analysis" }
 
         let home = ReviewPath.normalized(MCConstants.home)
         let relative = ReviewPath.isDescendant(root, of: home)

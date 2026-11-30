@@ -18,8 +18,8 @@ public struct UninstallerModule: ScanModule {
 public actor AppDiscovery {
     public init() {}
 
-    public func discoverApps() -> [AppInfo] {
-        var apps: [AppInfo] = []
+    public func discoverApps() async -> [AppInfo] {
+        var appURLs: [URL] = []
         var seen = Set<String>()
 
         let appDirs = [
@@ -30,11 +30,38 @@ public actor AppDiscovery {
         for dir in appDirs {
             for appURL in Self.appBundles(in: dir) {
                 let path = appURL.path(percentEncoded: false)
-                guard seen.insert(path).inserted else { continue }
-                if let info = appInfo(from: appURL) {
-                    apps.append(info)
+                if seen.insert(path).inserted {
+                    appURLs.append(appURL)
                 }
             }
+        }
+
+        let maxConcurrency = max(2, min(8, ProcessInfo.processInfo.activeProcessorCount))
+        let apps: [AppInfo] = await withTaskGroup(of: AppInfo?.self) { group in
+            var results: [AppInfo] = []
+            results.reserveCapacity(appURLs.count)
+            var nextIndex = 0
+
+            func enqueueNext() {
+                guard nextIndex < appURLs.count, !Task.isCancelled else { return }
+                let url = appURLs[nextIndex]
+                nextIndex += 1
+                group.addTask {
+                    Self.readAppInfo(from: url)
+                }
+            }
+
+            for _ in 0..<min(maxConcurrency, appURLs.count) {
+                enqueueNext()
+            }
+
+            for await info in group {
+                if let info {
+                    results.append(info)
+                }
+                enqueueNext()
+            }
+            return results
         }
 
         return apps.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
@@ -59,7 +86,7 @@ public actor AppDiscovery {
         return found
     }
 
-    private func appInfo(from url: URL) -> AppInfo? {
+    private static func readAppInfo(from url: URL) -> AppInfo? {
         let infoPlistURL = url.appending(path: "Contents/Info.plist")
         guard let data = try? Data(contentsOf: infoPlistURL),
               let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
@@ -72,7 +99,8 @@ public actor AppDiscovery {
         let version = plist["CFBundleShortVersionString"] as? String
 
         let isApple = bundleID.hasPrefix("com.apple.")
-        let size = directorySize(url)
+        let size = DirectorySizing.allocatedSize(of: url, options: [.skipsHiddenFiles])
+        let lastOpened = (try? url.resourceValues(forKeys: [.contentAccessDateKey]))?.contentAccessDate
 
         return AppInfo(
             bundleIdentifier: bundleID,
@@ -80,31 +108,9 @@ public actor AppDiscovery {
             path: url,
             version: version,
             size: size,
-            lastOpened: lastOpenedDate(url),
+            lastOpened: lastOpened,
             isAppleApp: isApple
         )
-    }
-
-    private func lastOpenedDate(_ url: URL) -> Date? {
-        let values = try? url.resourceValues(forKeys: [.contentAccessDateKey])
-        return values?.contentAccessDate
-    }
-
-    private func directorySize(_ url: URL) -> UInt64 {
-        guard let enumerator = FileManager.default.enumerator(
-            at: url,
-            includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .linkCountKey],
-            options: [.skipsHiddenFiles]
-        ) else { return 0 }
-
-        var total: UInt64 = 0
-        var hardLinks = HardLinkTracker()
-        while let fileURL = enumerator.nextObject() as? URL {
-            let values = try? fileURL.resourceValues(forKeys: [.totalFileAllocatedSizeKey, .linkCountKey])
-            guard hardLinks.shouldCount(fileURL, linkCount: values?.linkCount) else { continue }
-            total += UInt64(values?.totalFileAllocatedSize ?? 0)
-        }
-        return total
     }
 }
 
@@ -164,7 +170,7 @@ public struct AppPathFinder: Sendable {
         var size = UInt64(values?.totalFileAllocatedSize ?? values?.fileSize ?? 0)
 
         if isDir {
-            size = directorySize(url)
+            size = DirectorySizing.allocatedSize(of: url)
         }
 
         return FileItem(
@@ -175,21 +181,5 @@ public struct AppPathFinder: Sendable {
             isDirectory: isDir,
             modificationDate: values?.contentModificationDate
         )
-    }
-
-    private func directorySize(_ url: URL) -> UInt64 {
-        guard let enumerator = FileManager.default.enumerator(
-            at: url,
-            includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .linkCountKey],
-            options: []
-        ) else { return 0 }
-        var total: UInt64 = 0
-        var hardLinks = HardLinkTracker()
-        while let fileURL = enumerator.nextObject() as? URL {
-            let v = try? fileURL.resourceValues(forKeys: [.totalFileAllocatedSizeKey, .linkCountKey])
-            guard hardLinks.shouldCount(fileURL, linkCount: v?.linkCount) else { continue }
-            total += UInt64(v?.totalFileAllocatedSize ?? 0)
-        }
-        return total
     }
 }

@@ -208,8 +208,11 @@ public enum MCConstants {
     public static let npxCache = home.appending(path: ".npm/_npx")
     public static let npmLogs = home.appending(path: ".npm/_logs")
     public static let puppeteerCache = home.appending(path: ".cache/puppeteer")
+    public static let xdgCacheHome = home.appending(path: ".cache")
     public static let vcpkgCache = home.appending(path: ".cache/vcpkg")
     public static let vcpkgDownloads = home.appending(path: "vcpkg/downloads")
+    public static let vcpkgBuildtrees = home.appending(path: "vcpkg/buildtrees")
+    public static let vcpkgPackages = home.appending(path: "vcpkg/packages")
     public static let turboHomeCache = home.appending(path: ".turbo/cache")
     public static let userDiagnosticReports = userLogs.appending(path: "DiagnosticReports")
     public static let systemDiagnosticReports = URL(filePath: "/Library/Logs/DiagnosticReports")
@@ -222,6 +225,14 @@ public enum MCConstants {
             userAppSupport.appending(path: "Google/Chrome/Default/GPUCache"),
             userAppSupport.appending(path: "Google/Chrome/Default/DawnWebGPUCache"),
             userAppSupport.appending(path: "Google/Chrome/Default/DawnGraphiteCache"),
+            userAppSupport.appending(path: "Google/Chrome/Default/File System"),
+            userAppSupport.appending(path: "Google/Chrome/OptGuideOnDeviceModel"),
+            userAppSupport.appending(path: "Google/Chrome/optimization_guide_model_store"),
+            userAppSupport.appending(path: "Google/Chrome/component_crx_cache"),
+            userAppSupport.appending(path: "Google/Chrome/extensions_crx_cache"),
+            userAppSupport.appending(path: "Google/Chrome/WasmTtsEngine"),
+            userAppSupport.appending(path: "Google/Chrome/GPUPersistentCache"),
+            userAppSupport.appending(path: "Google/Chrome/GraphiteDawnCache"),
         ]
     }
 
@@ -250,6 +261,9 @@ public enum MCConstants {
                 userCaches.appending(path: "us.zoom.xos"),
                 userAppSupport.appending(path: "Zed/cache"),
                 userAppSupport.appending(path: "Steam/appcache"),
+                userContainers.appending(path: "com.apple.mediaanalysisd/Data/Library/Caches"),
+                userContainers.appending(path: "com.apple.mediaanalysisd/Data/tmp"),
+                userContainers.appending(path: "com.apple.photoanalysisd/Data/Library/Caches"),
             ]
     }
 
@@ -401,6 +415,19 @@ public enum MCConstants {
         ]
     }
 
+    public static var xdgCacheExcludedPaths: [URL] {
+        [
+            uvXDGCache,
+            pnpmXDGCache,
+            puppeteerCache,
+            vcpkgCache,
+            opencodeCache,
+            phpactorCache,
+            home.appending(path: ".cache/codex-runtimes"),
+            home.appending(path: ".cache/claude"),
+        ]
+    }
+
     public static let operationLogDir = userLogs.appending(path: "MacClean")
     public static let operationLogFile = operationLogDir.appending(path: "operations.log")
 
@@ -412,5 +439,5 @@ public enum MCConstants {
 
     public static let supportURL = URL(string: "https://buymeacoffee.com/iliyami")!
 
-    public static let appVersion = "2.1.0"
+    public static let appVersion = "2.2.0"
 }

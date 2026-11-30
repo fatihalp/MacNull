@@ -35,9 +35,7 @@ final class UnusedAppsController {
         loadGeneration &+= 1
         let generation = loadGeneration
         isLoading = true
-        let running = Set(NSWorkspace.shared.runningApplications.compactMap {
-            $0.bundleURL?.path(percentEncoded: false)
-        })
+        let running = UnusedAppsClient.runningAppPaths()
         let listed = await Task.detached {
             await UnusedAppsClient().records(runningAppPaths: running)
         }.value

@@ -30,7 +30,7 @@ public enum OldToolchainsScanner {
             if let kept: URL = keptToolchain, dir.lastPathComponent == kept.lastPathComponent {
                 continue
             }
-            let size: UInt64 = directorySize(at: dir)
+            let size: UInt64 = DirectorySizing.allocatedSize(of: dir)
             items.append(FileItem(
                 url: dir,
                 name: dir.lastPathComponent,
@@ -84,7 +84,7 @@ public enum OldToolchainsScanner {
 
         var items: [FileItem] = []
         for dir: URL in sorted where dir.lastPathComponent != latest.lastPathComponent {
-            let size: UInt64 = directorySize(at: dir)
+            let size: UInt64 = DirectorySizing.allocatedSize(of: dir)
             items.append(FileItem(
                 url: dir,
                 name: dir.lastPathComponent,
@@ -110,25 +110,5 @@ public enum OldToolchainsScanner {
     private static func extractNumbers(from string: String) -> [Int] {
         let components: [String] = string.components(separatedBy: CharacterSet.decimalDigits.inverted)
         return components.compactMap { Int($0) }
-    }
-
-    private static func directorySize(at url: URL) -> UInt64 {
-        let keys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .fileSizeKey, .isRegularFileKey, .linkCountKey]
-        guard let enumerator: FileManager.DirectoryEnumerator = FileManager.default.enumerator(
-            at: url,
-            includingPropertiesForKeys: keys,
-            options: []
-        ) else { return 0 }
-
-        var total: UInt64 = 0
-        var hardLinks = HardLinkTracker()
-        for case let fileURL as URL in enumerator {
-            let values = try? fileURL.resourceValues(forKeys: Set(keys))
-            if values?.isRegularFile == true,
-               hardLinks.shouldCount(fileURL, linkCount: values?.linkCount) {
-                total += UInt64(values?.totalFileAllocatedSize ?? values?.fileSize ?? 0)
-            }
-        }
-        return total
     }
 }

@@ -71,29 +71,7 @@ public actor TipsEngine {
     }
 
     private func directorySize(_ url: URL) async -> UInt64 {
-        let path = url.path(percentEncoded: false)
-        guard FileManager.default.fileExists(atPath: path) else { return 0 }
-        let enumerator = FileManager.default.enumerator(
-            at: url,
-            includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .isDirectoryKey],
-            options: [.skipsHiddenFiles],
-            errorHandler: nil
-        )
-        var total: UInt64 = 0
-        var sampled = 0
-        let cap = 50_000
-        while let next = enumerator?.nextObject() as? URL {
-            sampled += 1
-            if sampled > cap { break }
-            if let values = try? next.resourceValues(forKeys: [.totalFileAllocatedSizeKey, .isDirectoryKey]),
-               values.isDirectory == false,
-               let size = values.totalFileAllocatedSize {
-                total += UInt64(size)
-            }
-
-            if sampled % 5_000 == 0 { await Task.yield() }
-        }
-        return total
+        DirectorySizing.allocatedSize(of: url, options: [.skipsHiddenFiles], maxEntries: 50_000)
     }
 }
 

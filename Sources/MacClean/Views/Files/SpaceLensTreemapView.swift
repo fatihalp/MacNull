@@ -52,14 +52,8 @@ struct SpaceLensTreemapView: View {
             let inset: CGFloat = 14
             let width = max(geo.size.width - inset * 2, 100)
             let height = max(geo.size.height - inset * 2, 120)
-            let nodes = controller.treemapNodes
-            let rankByURL = Dictionary(
-                uniqueKeysWithValues: nodes.enumerated().map { ($0.element.url, $0.offset) }
-            )
-            let rects = SquarifiedTreemap.layout(
-                nodes: nodes,
-                in: CGRect(x: 0, y: 0, width: width, height: height)
-            )
+            let rankByURL = controller.treemapRankByURL
+            let rects = controller.treemapRects(in: CGSize(width: width, height: height))
             let totalSize = controller.currentNode?.totalSize ?? 0
 
             ZStack(alignment: .topLeading) {

@@ -13,9 +13,9 @@ struct ProjectJunkView: View {
             let noAutoSelect = "Nothing is auto-selected."
             return "\(rootURL.path(percentEncoded: false)) - \(noAutoSelect)"
         }
-        let defaults = controller.availableDefaultRoots
+        let defaults = controller.availableDefaultRootDisplayNames
         if !defaults.isEmpty {
-            let names = defaults.prefix(3).map { "~/" + $0.lastPathComponent }.joined(separator: ", ")
+            let names = defaults.prefix(3).joined(separator: ", ")
             return "Scans discovered project folders (\(names)) for regenerable build directories like node_modules, target, .venv, and .build, or choose a folder manually."
         }
         return "Choose a projects folder (e.g. ~/Code) to find regenerable folders like node_modules, venvs, target, and build."
