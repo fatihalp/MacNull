@@ -11,6 +11,8 @@ struct MacCleanApp: App {
 
     var body: some Scene {
         Window(MCConstants.appName, id: "main") {
+            @Bindable var updateController = appState.selfUpdateController
+
             Group {
                 if hasCompletedOnboarding {
                     ContentView()
@@ -26,6 +28,10 @@ struct MacCleanApp: App {
                 .onAppear {
                     AppearanceManager.apply(.light)
                     syncMenuBarOnLaunch()
+                    appState.selfUpdateController.startMonitoring()
+                }
+                .sheet(isPresented: $updateController.isUpdateSheetPresented) {
+                    SelfUpdateSheetView(controller: appState.selfUpdateController)
                 }
                 .onOpenURL { url in
                     guard url.scheme == "macclean", url.host == "module",
@@ -39,6 +45,12 @@ struct MacCleanApp: App {
         .windowToolbarStyle(.unified(showsTitle: true))
         .defaultSize(width: 1000, height: 650)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates...") {
+                    appState.selfUpdateController.checkManually()
+                }
+                .disabled(appState.selfUpdateController.isBusy)
+            }
             CommandGroup(replacing: .appSettings) {
                 Button("Settings...") {
                     appState.selectCategory(.settings)

@@ -4,6 +4,7 @@ import ServiceManagement
 import MacCleanKit
 
 struct SettingsPageView: View {
+    @Environment(AppState.self) private var appState
     @State private var controller = SettingsController()
 
     @AppStorage("showMenuBarWidget") private var showMenuBarWidget = true
@@ -33,17 +34,65 @@ struct SettingsPageView: View {
     }
 
     private var headerSection: some View {
-        Section {
-            HStack(alignment: .firstTextBaseline) {
+        let updater = appState.selfUpdateController
+
+        return Section {
+            HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(MCConstants.appName)
                         .font(.title2.weight(.semibold))
-                    Text("Version \(MCConstants.appVersion)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    HStack(spacing: 6) {
+                        Text("Version \(MCConstants.appVersion)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        updateStatusLabel(for: updater.status)
+                    }
                 }
                 Spacer()
+                if updater.isBusy {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+                if let release = updater.availableRelease {
+                    Button("Update to v\(release.version)") {
+                        updater.isUpdateSheetPresented = true
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                } else {
+                    Button("Check for Updates") {
+                        updater.checkManually()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(updater.isBusy)
+                }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func updateStatusLabel(for status: SelfUpdateController.Status) -> some View {
+        switch status {
+        case .checking:
+            Text("- Checking...")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .upToDate:
+            Text("- Up to date")
+                .font(.caption)
+                .foregroundStyle(.green)
+        case .available(let release):
+            Text("- v\(release.version) available")
+                .font(.caption)
+                .foregroundStyle(Color(nsColor: .systemBlue))
+        case .failed(let message):
+            Text("- \(message)")
+                .font(.caption)
+                .foregroundStyle(.orange)
+                .lineLimit(1)
+        default:
+            EmptyView()
         }
     }
 

@@ -13,6 +13,7 @@ public final class AppState {
     let systemJunkController = SystemJunkController()
     let trashSizeController = TrashSizeController()
     let commandLineToolsController = CommandLineToolsController()
+    let selfUpdateController = SelfUpdateController()
     @ObservationIgnored lazy var uninstallerController = UninstallerController(engine: cleaningEngine)
     @ObservationIgnored lazy var unusedAppsController = UnusedAppsController(engine: cleaningEngine)
     @ObservationIgnored lazy var extensionsController = ExtensionsController(engine: cleaningEngine)

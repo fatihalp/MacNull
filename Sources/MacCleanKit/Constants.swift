@@ -436,8 +436,9 @@ public enum MCConstants {
     public static let repoURL = URL(string: "https://github.com/iliyami/MacSai")!
     public static let issuesURL = URL(string: "https://github.com/iliyami/MacSai/issues/new/choose")!
     public static let releasesURL = URL(string: "https://github.com/fatihalp/MacNull/releases")!
+    public static let latestReleaseAPIURL = URL(string: "https://api.github.com/repos/fatihalp/MacNull/releases/latest")!
 
     public static let supportURL = URL(string: "https://buymeacoffee.com/iliyami")!
 
-    public static let appVersion = "2.2.1"
+    public static let appVersion = "2.3.0"
 }

@@ -73,10 +73,22 @@ public struct SidebarView: View {
 
                 Spacer(minLength: 4)
 
-                Text("v\(MCConstants.appVersion)")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
+                if appState.selfUpdateController.hasUpdateAvailable {
+                    Button("Update") {
+                        appState.selfUpdateController.isUpdateSheetPresented = true
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Color(nsColor: .systemBlue), in: Capsule())
+                } else {
+                    Text("v\(MCConstants.appVersion)")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
