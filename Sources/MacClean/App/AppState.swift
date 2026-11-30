@@ -74,6 +74,7 @@ public final class AppState {
             SystemJunkModule(),
             BrowserCleanupModule(),
             ProjectJunkModule(),
+            DockerModule(),
             MailAttachmentsModule(),
             TrashBinsModule(),
             OptimizationModule(),

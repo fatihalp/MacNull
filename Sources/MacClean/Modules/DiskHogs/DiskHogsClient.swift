@@ -20,7 +20,7 @@ public struct DiskHogsClient: Sendable {
     private static let deleteTimeout: Duration = .seconds(300)
 
     private static func dockerPath() -> String? {
-        MaintenanceTask.resolveDockerPath(existing: { FileManager.default.isExecutableFile(atPath: $0) })
+        DockerEngineClient.executablePath()
     }
 
     private static func simctlPath() async -> String? {

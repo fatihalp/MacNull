@@ -102,7 +102,7 @@ public enum CLIRunner {
 
 \u{001B}[1mOPTIONS:\u{001B}[0m
     --mode <safe|deep>   Scan depth mode (default: deep)
-    --module <name>      Limit to a specific module (e.g. system_junk, trash_bins, project_junk, browser_cleanup)
+    --module <name>      Limit to a specific module (e.g. system_junk, trash_bins, project_junk, browser_cleanup, docker)
     --dry-run            Simulate cleaning without actually deleting any files
     --permanent          Permanently delete all selected files instead of smart routing
     --trash              Move all selected files to Trash (except items already in Trash)
@@ -114,6 +114,7 @@ public enum CLIRunner {
     macclean scan
     macclean scan --verbose
     macclean scan --module project_junk
+    macclean clean --module docker
     macclean clean --dry-run
     macclean clean --yes
     macclean status
@@ -188,10 +189,12 @@ public enum CLIRunner {
             TrashBinsModule(),
             BrowserCleanupModule(),
             MailAttachmentsModule(),
+            ProjectJunkModule(),
+            DockerModule(),
         ]
 
-        if config.mode == .deep {
-            modules.append(ProjectJunkModule())
+        if config.mode == .safe {
+            modules.removeAll(where: \.deepCleanOnly)
         }
 
         if let target = config.targetModule.map(normalizedModuleKey) {
@@ -306,7 +309,11 @@ public enum CLIRunner {
         print(String(repeating: "=", count: 68))
 
         if let stats = getDiskStats() {
-            let potentialFree = stats.free + totalBytes
+            let cliCleanableBytes = results
+                .flatMap(\.categories)
+                .filter { !cliExcludedCategories.contains($0.category) }
+                .reduce(UInt64(0)) { $0 + $1.totalSize }
+            let potentialFree = stats.free + cliCleanableBytes
             let currentFreeStr = FileSizeFormatter.format(stats.free)
             let potentialFreeStr = FileSizeFormatter.format(potentialFree)
             print("Current Free Space:   \(currentFreeStr)")
@@ -316,15 +323,22 @@ public enum CLIRunner {
         return results
     }
 
+    private static let cliExcludedCategories: Set<ScanCategory> = [.universalBinaries, .dockerVolumes]
+
     private static func runClean(config: CLIConfig) async {
         let scanResults = await runScan(config: config)
         let categories = scanResults.flatMap(\.categories)
         if categories.contains(where: { $0.category == .universalBinaries && !$0.items.isEmpty }) {
             print("\nUniversal binary findings are excluded from file cleanup.")
         }
-        let allItems = categories
-            .filter { $0.category != .universalBinaries }
-            .flatMap(\.items)
+        if categories.contains(where: { $0.category == .dockerVolumes && !$0.items.isEmpty }) {
+            print("\nUnused Docker volumes can hold data and are never removed from the command line. Review them in the app.")
+        }
+        let eligibleCategories = categories.filter { !Self.cliExcludedCategories.contains($0.category) }
+        let allItems = eligibleCategories.flatMap(\.items)
+        let dockerItems = eligibleCategories.filter(\.category.isReclaimedByDockerEngine).flatMap(\.items)
+        let dockerURLs = Set(dockerItems.map(\.url))
+        let fileItems = allItems.filter { !dockerURLs.contains($0.url) }
 
         guard !allItems.isEmpty else {
             print("\nNo cleanable items found.")
@@ -338,11 +352,14 @@ public enum CLIRunner {
             print("\n\u{001B}[1;33m[DRY RUN] Simulation complete. No files were removed.\u{001B}[0m")
             let guardPolicy = SafetyGuard()
             let excludedFolders = FolderExclusionPreferences.paths
-            let eligible = allItems.filter {
+            let eligible = fileItems.filter {
                 (try? guardPolicy.validatePath($0.url, excludedFolders: excludedFolders)) != nil
-            }
+            } + dockerItems
             let eligibleBytes = eligible.reduce(UInt64(0)) { $0 + $1.size }
             print("Would have cleaned \(eligible.count) items totaling \(FileSizeFormatter.format(eligibleBytes)).")
+            for item in dockerItems {
+                print("  - Docker \(item.name): \(FileSizeFormatter.format(item.size))")
+            }
             if eligible.count < allItems.count {
                 print("Items blocked by safety checks: \(allItems.count - eligible.count)")
             }
@@ -351,6 +368,9 @@ public enum CLIRunner {
 
         if config.mode == .deep {
             print("\nWarning: \(SmartScanMode.deepCleanupWarning)")
+        }
+        if !dockerItems.isEmpty {
+            print("Docker build cache, unused images, and stopped containers will be removed with Docker's prune commands.")
         }
         switch config.deleteMode {
         case .permanent:
@@ -376,19 +396,20 @@ public enum CLIRunner {
 
         switch config.deleteMode {
         case .permanent:
-            result = await engine.clean(items: allItems, mode: .permanent) { progress in
+            let fileResult = await engine.clean(items: fileItems, mode: .permanent) { progress in
                 let pct = Int(progress.fraction * 100)
                 print("Progress: \(pct)% (\(progress.processedItems)/\(progress.totalItems) items processed)", terminator: "\r")
                 fflush(stdout)
             }
+            result = fileResult.merging(await DockerEngineClient().reclaim(dockerItems))
         case .trash:
-            result = await engine.clean(items: allItems, mode: .trash) { progress in
+            let fileResult = await engine.clean(items: fileItems, mode: .trash) { progress in
                 let pct = Int(progress.fraction * 100)
                 print("Progress: \(pct)% (\(progress.processedItems)/\(progress.totalItems) items processed)", terminator: "\r")
                 fflush(stdout)
             }
+            result = fileResult.merging(await DockerEngineClient().reclaim(dockerItems))
         case .smart:
-            let eligibleCategories = categories.filter { $0.category != .universalBinaries }
             let selectedSet = Set(allItems.map(\.url))
             result = await CleanActions.executeUserClean(
                 results: eligibleCategories,

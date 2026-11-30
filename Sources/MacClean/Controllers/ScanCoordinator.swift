@@ -29,7 +29,7 @@ public final class ScanCoordinator {
         let targets: [ScanModule]
         switch mode {
         case .safe:
-            targets = modules.filter { $0.includedInSmartScan && $0.id != "projectJunk" }
+            targets = modules.filter { $0.includedInSmartScan && !$0.deepCleanOnly }
         case .deep:
             targets = modules.filter { $0.includedInSmartScan }
         }

@@ -37,6 +37,9 @@ public enum ScanCategory: String, CaseIterable, Identifiable, Sendable {
 
     case projectJunk = "project_junk"
 
+    case dockerData = "docker_data"
+    case dockerVolumes = "docker_volumes"
+
     public var id: String { rawValue }
 
     public var displayName: String {
@@ -70,6 +73,8 @@ public enum ScanCategory: String, CaseIterable, Identifiable, Sendable {
         case .oldFiles: "Old Files"
         case .duplicates: "Duplicates"
         case .projectJunk: "Project Junk"
+        case .dockerData: "Docker Images & Cache"
+        case .dockerVolumes: "Unused Docker Volumes"
         }
     }
 
@@ -104,6 +109,8 @@ public enum ScanCategory: String, CaseIterable, Identifiable, Sendable {
         case .oldFiles: "Files you haven't opened in a long time."
         case .duplicates: "Identical copies of the same file."
         case .projectJunk: "Dependency and build folders inside your code projects."
+        case .dockerData: "Build cache, unused images, and stopped containers inside the Docker disk image."
+        case .dockerVolumes: "Docker volumes no container uses. They can hold database or project data."
         }
     }
 
@@ -142,6 +149,8 @@ public enum ScanCategory: String, CaseIterable, Identifiable, Sendable {
         case .oldFiles: "Your own files you haven't opened in a long time. Old doesn't mean unneeded; check each one."
         case .duplicates: "Byte-for-byte identical copies. Keep at least one copy of each file you need."
         case .projectJunk: "Installed dependencies and build output inside your projects. Running the project's install or build command brings them back; the first build afterwards takes longer."
+        case .dockerData: "Docker removes these through its own prune commands. Images are pulled again and layers rebuilt on the next build or run; running containers and the images they use are kept."
+        case .dockerVolumes: "Removed with docker volume rm, which refuses volumes still in use. Volume data is gone for good, so select only volumes whose data you no longer need."
         }
     }
 
@@ -173,14 +182,21 @@ public enum ScanCategory: String, CaseIterable, Identifiable, Sendable {
         case .oldFiles: "clock.arrow.circlepath"
         case .duplicates: "plus.square.on.square"
         case .projectJunk: "chevron.left.forwardslash.chevron.right"
+        case .dockerData: "shippingbox.circle"
+        case .dockerVolumes: "externaldrive.badge.xmark"
         }
+    }
+
+    public var isReclaimedByDockerEngine: Bool {
+        self == .dockerData || self == .dockerVolumes
     }
 
     public var autoSelect: Bool {
         switch self {
         case .unusedDiskImages, .largeFiles, .oldFiles, .duplicates, .projectJunk,
              .universalBinaries, .appLeftovers, .deletedUsers,
-             .packageManagerCaches, .ideCaches, .aiToolCaches, .appCaches:
+             .packageManagerCaches, .ideCaches, .aiToolCaches, .appCaches,
+             .dockerData, .dockerVolumes:
 
             false
         default:
