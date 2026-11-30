@@ -24,6 +24,7 @@ enum SmartScanModules {
         ]
         if mode == .deep {
             list.append(SmartScanModuleInfo(id: "projectJunk", name: "Project Junk", icon: "chevron.left.forwardslash.chevron.right", group: "Cleanup"))
+            list.append(SmartScanModuleInfo(id: "docker", name: "Docker", icon: "shippingbox.circle.fill", group: "Cleanup"))
         }
         list.append(contentsOf: [
             SmartScanModuleInfo(id: "mailAttachments", name: "Mail Attachments", icon: "paperclip.circle.fill", group: "Cleanup"),

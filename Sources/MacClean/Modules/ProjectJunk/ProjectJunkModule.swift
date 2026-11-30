@@ -5,7 +5,7 @@ public struct ProjectJunkModule: ScanModule {
     public let id = "projectJunk"
     public let name = "Project Junk"
     public let category = ModuleCategory.cleanup
-    public var includedInSmartScan: Bool { true }
+    public var deepCleanOnly: Bool { true }
 
     private let scanner = ProjectJunkScanner()
 

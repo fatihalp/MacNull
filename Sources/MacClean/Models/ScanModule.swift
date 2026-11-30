@@ -6,6 +6,7 @@ public protocol ScanModule: Sendable {
     var name: String { get }
     var category: ModuleCategory { get }
     var includedInSmartScan: Bool { get }
+    var deepCleanOnly: Bool { get }
     func scan() async -> [ScanResult]
     func scanOutcome() async -> ModuleScanOutcome
     func scan(onProgress: (@Sendable (_ phase: String, _ count: Int, _ bytes: UInt64, _ fraction: Double) -> Void)?) async -> [ScanResult]
@@ -13,6 +14,7 @@ public protocol ScanModule: Sendable {
 
 public extension ScanModule {
     var includedInSmartScan: Bool { true }
+    var deepCleanOnly: Bool { false }
 
     func scanOutcome() async -> ModuleScanOutcome {
         ModuleScanOutcome(results: await scan())

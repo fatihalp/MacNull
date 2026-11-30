@@ -64,6 +64,7 @@ final class ReviewSelection {
                 .appLeftovers,
                 .incompleteDownloads,
                 .brokenDownloads,
+                .dockerData,
             ]
             return deepEligible.contains(category.category)
         }

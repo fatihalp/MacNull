@@ -17,11 +17,14 @@ public enum CleanActions {
         var deleteItems: [FileItem] = []
         var dispositions: [String: CleanDisposition] = [:]
         var thinItems: [FileItem] = []
+        var dockerItems: [FileItem] = []
         for result in results {
             for item in result.items where selectedItems.contains(item.url) {
                 switch result.category {
                 case .universalBinaries:
                     thinItems.append(item)
+                case let category where category.isReclaimedByDockerEngine:
+                    dockerItems.append(item)
                 default:
                     deleteItems.append(item)
                     let key = (item.url.path(percentEncoded: false) as NSString).standardizingPath
@@ -56,7 +59,7 @@ public enum CleanActions {
             }
         }
 
-        let totalItemsCount = max(dedupedItems.count, 1)
+        let totalItemsCount = max(dedupedItems.count + dockerItems.count, 1)
 
         onProgress?(CleaningEngine.Progress(
             totalItems: totalItemsCount,
@@ -87,16 +90,24 @@ public enum CleanActions {
             }
         )
 
+        let dockerResult = dockerItems.isEmpty || Task.isCancelled ? .empty : await DockerEngineClient().reclaim(dockerItems)
+        onProgress?(CleaningEngine.Progress(
+            totalItems: totalItemsCount,
+            processedItems: totalItemsCount,
+            removedSoFar: permanentResult.removedCount + trashResult.removedCount + dockerResult.removedCount,
+            freedBytesSoFar: permanentResult.freedBytes + trashResult.freedBytes + dockerResult.freedBytes
+        ))
+
         let busyResult = CleaningEngine.CleanResult(errors: busyErrors, skippedCount: busyErrors.count)
         let merged = permanentResult.merging(trashResult).merging(busyResult)
         CleanHistoryRecorder.record(trashedItems: merged.trashedItems)
         await MainActor.run { NotificationCenter.default.post(name: .cleanCompleted, object: nil) }
         if Task.isCancelled {
-            return merged
+            return merged.merging(dockerResult)
         }
 
         let thinResult = await thinSelectedBinaries(thinItems)
-        return merged.merging(thinResult)
+        return merged.merging(dockerResult).merging(thinResult)
     }
 
     private static func thinSelectedBinaries(

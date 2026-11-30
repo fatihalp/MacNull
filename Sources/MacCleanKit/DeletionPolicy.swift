@@ -23,7 +23,9 @@ public enum DeletionPolicy {
              .brokenDownloads,
              .incompleteDownloads,
              .trashBins,
-             .systemPrivacy:
+             .systemPrivacy,
+             .dockerData,
+             .dockerVolumes:
             return .permanent
 
         case .aiToolCaches:

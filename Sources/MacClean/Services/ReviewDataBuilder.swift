@@ -293,6 +293,8 @@ enum ReviewGrouping {
             MCConstants.userContainers.appending(path: "com.readdle.smartemail/Data/Library/Caches"),
         ].map(ReviewPath.normalized)
         map[.trashBins] = [ReviewPath.normalized(MCConstants.userTrash)]
+        map[.dockerData] = [ReviewPath.normalized(DockerReclaimTarget.engineRoot)]
+        map[.dockerVolumes] = [ReviewPath.normalized(DockerReclaimTarget.volumesRoot)]
         map[.browserPrivacy] = [
             MCConstants.chromeCache,
             MCConstants.firefoxCache,
