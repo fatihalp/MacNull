@@ -100,6 +100,12 @@ public struct SystemJunkModule: ScanModule {
                 OldToolchainsScanner.scan()
             }.value
             return cacheItems + oldToolchainItems
+        case .aiToolCaches:
+            let cacheItems = await scanner.scan(targets: junkCategory.targets, onProgress: onProgress)
+            let oldClaudeCodeItems = await Task.detached(priority: .userInitiated) {
+                OldToolchainsScanner.scanClaudeCodeVersions()
+            }.value
+            return cacheItems + oldClaudeCodeItems
         default:
             let items = await scanner.scan(targets: junkCategory.targets, onProgress: onProgress)
             return Self.filterBrokenEntries(items, for: junkCategory)

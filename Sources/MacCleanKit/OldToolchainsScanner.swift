@@ -5,6 +5,7 @@ public enum OldToolchainsScanner {
         var results: [FileItem] = []
         results.append(contentsOf: scanRustToolchains())
         results.append(contentsOf: scanGradleWrappers())
+        results.append(contentsOf: scanHerdNodeVersions())
         return results
     }
 
@@ -64,36 +65,41 @@ public enum OldToolchainsScanner {
     }
 
     private static func scanGradleWrappers() -> [FileItem] {
-        let distsDir: URL = MCConstants.home.appending(path: ".gradle/wrapper/dists")
-        let fm: FileManager = FileManager.default
-        guard let entries: [URL] = try? fm.contentsOfDirectory(
-            at: distsDir,
+        olderVersionDirectories(in: MCConstants.home.appending(path: ".gradle/wrapper/dists"))
+    }
+
+    private static func scanHerdNodeVersions() -> [FileItem] {
+        let defaultAlias = (try? String(contentsOf: MCConstants.herdDefaultNodeAlias, encoding: .utf8))?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return olderVersionDirectories(
+            in: MCConstants.herdNodeVersions,
+            alsoKeeping: Set([defaultAlias, defaultAlias.map { "v" + $0 }].compactMap { $0 })
+        )
+    }
+
+    public static func scanClaudeCodeVersions() -> [FileItem] {
+        olderVersionDirectories(in: MCConstants.claudeDesktopCodeVersions)
+    }
+
+    private static func olderVersionDirectories(in directory: URL, alsoKeeping kept: Set<String> = []) -> [FileItem] {
+        guard let entries = try? FileManager.default.contentsOfDirectory(
+            at: directory,
             includingPropertiesForKeys: [.isDirectoryKey],
             options: [.skipsHiddenFiles]
         ) else { return [] }
 
-        let dirEntries: [URL] = entries.filter { url in
-            (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
-        }
-        guard dirEntries.count > 1 else { return [] }
+        let versions = entries
+            .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false }
+            .filter { !extractNumbers(from: $0.lastPathComponent).isEmpty }
+            .sorted { compareVersions($0.lastPathComponent, $1.lastPathComponent) }
+        guard versions.count > 1, let newest = versions.last else { return [] }
 
-        let sorted: [URL] = dirEntries.sorted { a, b in
-            compareVersions(a.lastPathComponent, b.lastPathComponent)
-        }
-        guard let latest: URL = sorted.last else { return [] }
-
-        var items: [FileItem] = []
-        for dir: URL in sorted where dir.lastPathComponent != latest.lastPathComponent {
-            let size: UInt64 = DirectorySizing.allocatedSize(of: dir)
-            items.append(FileItem(
-                url: dir,
-                name: dir.lastPathComponent,
-                size: size,
-                allocatedSize: size,
-                isDirectory: true
-            ))
-        }
-        return items
+        return versions
+            .filter { $0.lastPathComponent != newest.lastPathComponent && !kept.contains($0.lastPathComponent) }
+            .map { dir in
+                let size = DirectorySizing.allocatedSize(of: dir)
+                return FileItem(url: dir, name: dir.lastPathComponent, size: size, allocatedSize: size, isDirectory: true)
+            }
     }
 
     private static func compareVersions(_ a: String, _ b: String) -> Bool {

@@ -213,6 +213,9 @@ public enum MCConstants {
     public static let vcpkgBuildtrees = home.appending(path: "vcpkg/buildtrees")
     public static let vcpkgPackages = home.appending(path: "vcpkg/packages")
     public static let turboHomeCache = home.appending(path: ".turbo/cache")
+    public static let herdNodeVersions = userAppSupport.appending(path: "Herd/config/nvm/versions/node")
+    public static let herdDefaultNodeAlias = userAppSupport.appending(path: "Herd/config/nvm/alias/default")
+    public static let claudeDesktopCodeVersions = userAppSupport.appending(path: "Claude/claude-code")
     public static let userDiagnosticReports = userLogs.appending(path: "DiagnosticReports")
     public static let systemDiagnosticReports = URL(filePath: "/Library/Logs/DiagnosticReports")
 
@@ -231,6 +234,8 @@ public enum MCConstants {
             userAppSupport.appending(path: "Google/Chrome/WasmTtsEngine"),
             userAppSupport.appending(path: "Google/Chrome/GPUPersistentCache"),
             userAppSupport.appending(path: "Google/Chrome/GraphiteDawnCache"),
+            userAppSupport.appending(path: "Google/Chrome/screen_ai"),
+            userAppSupport.appending(path: "Google/GoogleUpdater/crx_cache"),
         ]
     }
 
