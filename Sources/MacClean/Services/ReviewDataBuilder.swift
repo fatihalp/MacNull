@@ -110,11 +110,15 @@ enum ReviewDataBuilder {
                     let start = items.count
                     items.append(contentsOf: sorted)
                     let range = start..<items.count
-                    groups.append(makeGroup(
-                        bucket, sortedItems: sorted, range: range,
-                        autoSelect: bucketAutoSelect,
-                        runningBundleIDs: runningBundleIDs, appLookup: &appLookup
-                    ))
+                    if entry.category.isReclaimedByDockerEngine {
+                        groups.append(makeDockerEngineGroup(bucket, range: range, autoSelect: bucketAutoSelect))
+                    } else {
+                        groups.append(makeGroup(
+                            bucket, sortedItems: sorted, range: range,
+                            autoSelect: bucketAutoSelect,
+                            runningBundleIDs: runningBundleIDs, appLookup: &appLookup
+                        ))
+                    }
                 }
                 let range = categoryStart..<items.count
                 let size = groups.reduce(0) { $0 + $1.size }
@@ -143,6 +147,27 @@ enum ReviewDataBuilder {
         }
 
         return ReviewData(items: items, categories: categories, sections: sections)
+    }
+
+    private static let dockerDesktopBundleID = "com.docker.docker"
+
+    private static func makeDockerEngineGroup(
+        _ bucket: ReviewGrouping.Bucket,
+        range: Range<Int>,
+        autoSelect: Bool
+    ) -> ReviewNode {
+        let dockerApp = NSWorkspace.shared.urlForApplication(withBundleIdentifier: dockerDesktopBundleID)
+        return ReviewNode(
+            id: bucket.base + "#\(range.lowerBound)",
+            name: bucket.name,
+            basePath: bucket.base,
+            range: range,
+            size: bucket.size,
+            isLeaf: true,
+            iconPath: dockerApp?.path(percentEncoded: false) ?? bucket.base,
+            appIsRunning: false,
+            autoSelect: autoSelect
+        )
     }
 
     private static func makeGroup(
@@ -308,7 +333,9 @@ enum ReviewGrouping {
         map[.packageManagerCaches, default: []] += [
             ReviewPath.normalized(MCConstants.rustupToolchains),
             ReviewPath.normalized(MCConstants.rustupUpdateHashes),
+            ReviewPath.normalized(MCConstants.herdNodeVersions),
         ]
+        map[.aiToolCaches, default: []] += [ReviewPath.normalized(MCConstants.claudeDesktopCodeVersions)]
         for (cat, roots) in map {
             var expanded: Set<String> = []
             for r: String in roots {

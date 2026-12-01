@@ -177,7 +177,9 @@ struct ReviewNode: Identifiable, Hashable, Sendable {
         if lower.contains("/.rustup/toolchains/") && !lower.contains("/stable-") {
             return true
         }
-        if lower.contains("/.gradle/wrapper/dists/") {
+        if lower.contains("/.gradle/wrapper/dists/")
+            || lower.contains("/herd/config/nvm/versions/")
+            || lower.contains("/application support/claude/claude-code/") {
             return true
         }
         return false
