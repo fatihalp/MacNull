@@ -441,5 +441,5 @@ public enum MCConstants {
 
     public static let supportURL = URL(string: "https://buymeacoffee.com/iliyami")!
 
-    public static let appVersion = "2.3.0"
+    public static let appVersion = "2.4.0"
 }
