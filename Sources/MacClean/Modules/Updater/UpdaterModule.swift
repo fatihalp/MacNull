@@ -6,6 +6,7 @@ public struct UpdaterModule: ScanModule {
     public let id = "updater"
     public let name = "Updater"
     public let category = ModuleCategory.applications
+    public let includedInSmartScan = false
 
     public init() {}
 

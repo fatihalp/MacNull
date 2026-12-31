@@ -58,71 +58,83 @@ public final class ScanCoordinator {
         scanTask = Task.detached(priority: .userInitiated) { [weak self] in
             guard let self else { return }
 
-            var results: [ModuleScanResult] = []
-            var claims = ScanPathClaims()
             let totalModules = modulesToScan.count
-            var runningBaseFiles = 0
-            var runningBaseBytes: UInt64 = 0
+            guard totalModules > 0 else {
+                await self.completeScan(results: [], onStateChange: onStateChange)
+                return
+            }
 
-            for (index, module) in modulesToScan.enumerated() {
-                if Task.isCancelled { break }
-
-                let baseProgress = Double(index) / Double(totalModules)
-                let moduleFraction = 1.0 / Double(totalModules)
-
+            if let first = modulesToScan.first {
                 await self.updateProgress(
-                    progress: baseProgress,
-                    currentModule: module.name,
-                    phase: module.name,
-                    files: runningBaseFiles,
-                    size: runningBaseBytes,
+                    progress: 0,
+                    currentModule: first.name,
+                    phase: first.name,
+                    files: 0,
+                    size: 0,
                     onStateChange: onStateChange
                 )
+            }
 
-                let start = Date()
-                let currentBaseFiles = runningBaseFiles
-                let currentBaseBytes = runningBaseBytes
+            var rawByIndex: [(module: ScanModule, results: [ScanResult], duration: TimeInterval)?] =
+                Array(repeating: nil, count: totalModules)
+            var completedCount = 0
 
-                let rawResults = await module.scan(onProgress: { [weak self] phase, count, bytes, fraction in
-                    Task { @MainActor [weak self] in
-                        guard let self else { return }
-                        let currentProgress = min(0.99, baseProgress + (moduleFraction * fraction))
-                        self.updateProgress(
-                            progress: currentProgress,
-                            currentModule: module.name,
-                            phase: phase,
-                            files: currentBaseFiles + count,
-                            size: currentBaseBytes + bytes,
-                            onStateChange: onStateChange
-                        )
+            await withTaskGroup(of: (index: Int, module: ScanModule, results: [ScanResult], duration: TimeInterval).self) { group in
+                let maxConcurrency = min(3, totalModules)
+                var nextIndex = 0
+
+                func enqueueNext() {
+                    guard nextIndex < totalModules, !Task.isCancelled else { return }
+                    let index = nextIndex
+                    let module = modulesToScan[index]
+                    nextIndex += 1
+                    group.addTask {
+                        let start = Date()
+                        let rawResults = await module.scan(onProgress: nil)
+                        let duration = Date().timeIntervalSince(start)
+                        return (index, module, rawResults, duration)
                     }
-                })
+                }
 
-                if Task.isCancelled { break }
+                for _ in 0..<maxConcurrency {
+                    enqueueNext()
+                }
 
-                let duration = Date().timeIntervalSince(start)
-                let moduleResult = ModuleScanResult(
-                    moduleID: module.id,
-                    moduleName: module.name,
-                    categories: claims.claim(rawResults),
-                    scanDuration: duration
-                )
-                results.append(moduleResult)
-
-                runningBaseFiles += moduleResult.totalFileCount
-                runningBaseBytes += moduleResult.totalSize
-
-                let completedProgress = Double(index + 1) / Double(totalModules)
-                await self.recordModuleCompleted(
-                    result: moduleResult,
-                    progress: completedProgress,
-                    onStateChange: onStateChange
-                )
+                for await outcome in group {
+                    if Task.isCancelled { break }
+                    rawByIndex[outcome.index] = (outcome.module, outcome.results, outcome.duration)
+                    completedCount += 1
+                    let previewResult = ModuleScanResult(
+                        moduleID: outcome.module.id,
+                        moduleName: outcome.module.name,
+                        categories: outcome.results,
+                        scanDuration: outcome.duration
+                    )
+                    let progress = Double(completedCount) / Double(totalModules)
+                    await self.recordModuleCompleted(
+                        result: previewResult,
+                        progress: progress,
+                        onStateChange: onStateChange
+                    )
+                    enqueueNext()
+                }
             }
 
-            if !Task.isCancelled {
-                await self.completeScan(results: results, onStateChange: onStateChange)
+            guard !Task.isCancelled else { return }
+
+            var claims = ScanPathClaims()
+            var finalResults: [ModuleScanResult] = []
+            finalResults.reserveCapacity(totalModules)
+            for entry in rawByIndex.compactMap({ $0 }) {
+                finalResults.append(ModuleScanResult(
+                    moduleID: entry.module.id,
+                    moduleName: entry.module.name,
+                    categories: claims.claim(entry.results),
+                    scanDuration: entry.duration
+                ))
             }
+
+            await self.completeScan(results: finalResults, onStateChange: onStateChange)
         }
     }
 

@@ -29,10 +29,6 @@ enum SmartScanModules {
         list.append(contentsOf: [
             SmartScanModuleInfo(id: "mailAttachments", name: "Mail Attachments", icon: "paperclip.circle.fill", group: "Cleanup"),
             SmartScanModuleInfo(id: "trashBins", name: "Trash Bins", icon: "trash.fill", group: "Cleanup"),
-            SmartScanModuleInfo(id: "optimization", name: "Optimization", icon: "gauge.with.dots.needle.67percent", group: "Speed"),
-            SmartScanModuleInfo(id: "maintenance", name: "Maintenance", icon: "wrench.and.screwdriver", group: "Speed"),
-            SmartScanModuleInfo(id: "uninstaller", name: "Uninstaller", icon: "xmark.app.fill", group: "Apps"),
-            SmartScanModuleInfo(id: "updater", name: "Updater", icon: "arrow.triangle.2.circlepath", group: "Apps"),
         ])
         return list
     }

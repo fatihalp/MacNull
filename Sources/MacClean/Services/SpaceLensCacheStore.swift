@@ -32,16 +32,32 @@ enum SpaceLensCacheStore {
     private static let currentVersion = 1
     private static let maxCachedRoots = 6
 
-    private static var cacheFileURL: URL {
+    private static var cacheDirectoryURL: URL {
         MCConstants.userCaches
             .appending(path: MCConstants.bundleIdentifier, directoryHint: .isDirectory)
-            .appending(path: "spacelens-cache.plist")
+    }
+
+    private static var cacheFileURL: URL {
+        cacheDirectoryURL.appending(path: "spacelens-cache.lzfse")
+    }
+
+    private static var legacyCacheFileURL: URL {
+        cacheDirectoryURL.appending(path: "spacelens-cache.plist")
     }
 
     static func load() -> [SpaceLensCacheEntry] {
-        guard let data = try? Data(contentsOf: cacheFileURL) else { return [] }
+        let rawData: Data
+        if let compressed = try? Data(contentsOf: cacheFileURL),
+           let decompressed = try? (compressed as NSData).decompressed(using: .lzfse) as Data {
+            rawData = decompressed
+        } else if let legacy = try? Data(contentsOf: legacyCacheFileURL) {
+            rawData = legacy
+        } else {
+            return []
+        }
+
         let decoder = PropertyListDecoder()
-        guard let store = try? decoder.decode(PersistedStore.self, from: data),
+        guard let store = try? decoder.decode(PersistedStore.self, from: rawData),
               store.version == currentVersion else {
             return []
         }
@@ -70,10 +86,13 @@ enum SpaceLensCacheStore {
         let store = PersistedStore(version: currentVersion, entries: trimmed)
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
-        guard let data = try? encoder.encode(store) else { return }
-        let dir = cacheFileURL.deletingLastPathComponent()
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        try? data.write(to: cacheFileURL, options: .atomic)
+        guard let encoded = try? encoder.encode(store),
+              let compressed = try? (encoded as NSData).compressed(using: .lzfse) as Data else {
+            return
+        }
+        try? FileManager.default.createDirectory(at: cacheDirectoryURL, withIntermediateDirectories: true)
+        try? compressed.write(to: cacheFileURL, options: .atomic)
+        try? FileManager.default.removeItem(at: legacyCacheFileURL)
     }
 
     private static func encodeNode(_ node: FileNode) -> PersistedNode {

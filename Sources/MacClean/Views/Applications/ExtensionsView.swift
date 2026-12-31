@@ -31,18 +31,7 @@ struct ExtensionsView: View {
 
             Group {
                 if controller.isLoading {
-                    VStack(spacing: Spacing.medium) {
-                        Spacer()
-                        ProgressView()
-                            .controlSize(.large)
-                            .tint(.primary)
-                        Text("Looking for extensions...")
-                            .font(.body)
-                            .foregroundStyle(.primary.opacity(0.6))
-                        Spacer()
-                    }
-
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    SkeletonListView(rows: 6, statusText: "Looking for extensions...", showTrailingBadge: true)
                 } else {
                     list
                 }

@@ -21,8 +21,10 @@ public struct PackageManagerCachesCategory: JunkCategory {
             MCConstants.gradleCaches,
             MCConstants.gradleDaemon,
             MCConstants.gradleWrapperDists,
+            MCConstants.gradleTmp,
             MCConstants.homebrewCache,
             MCConstants.pipCache,
+            MCConstants.poetryCache,
             MCConstants.uvCache,
             MCConstants.uvXDGCache,
             MCConstants.pnpmCache,
@@ -32,10 +34,16 @@ public struct PackageManagerCachesCategory: JunkCategory {
             MCConstants.composerCache,
             MCConstants.composerHomeCache,
             MCConstants.swiftpmCache,
+            MCConstants.goBuildCache,
+            MCConstants.electronDownloadCache,
+            MCConstants.nodeGypCache,
             MCConstants.playwrightCache,
             MCConstants.cypressCache,
             MCConstants.dockerInstaller,
             MCConstants.puppeteerCache,
+            MCConstants.platformioCache,
+            MCConstants.arduinoStaging,
+            MCConstants.androidCache,
             MCConstants.vcpkgCache,
             MCConstants.vcpkgDownloads,
             MCConstants.vcpkgBuildtrees,
@@ -51,6 +59,7 @@ public struct IDECachesCategory: JunkCategory {
     public var targets: [ScanTarget] {
         (MCConstants.cursorCaches
             + MCConstants.vscodeCaches
+            + MCConstants.vscodiumCaches
             + MCConstants.windsurfCaches
             + [MCConstants.zedCache, MCConstants.phpactorCache])
             .map { ScanTarget(path: $0, recursive: false) }
@@ -65,6 +74,7 @@ public struct AIToolCachesCategory: JunkCategory {
             + MCConstants.claudeCaches
             + MCConstants.codexCaches
             + [
+                MCConstants.huggingfaceCache,
                 MCConstants.opencodeCache,
                 MCConstants.copilotSdkCache,
                 MCConstants.copilotCache,

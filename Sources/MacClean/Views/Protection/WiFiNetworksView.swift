@@ -37,16 +37,7 @@ struct WiFiNetworksView: View {
 
             Group {
                 if controller.isLoading {
-                    VStack(spacing: Spacing.medium) {
-                        Spacer()
-                        ProgressView()
-                            .controlSize(.large)
-                            .tint(.primary)
-                        Text("Reading saved networks...")
-                            .font(.body)
-                            .foregroundStyle(.primary.opacity(0.6))
-                        Spacer()
-                    }
+                    SkeletonListView(rows: 6, statusText: "Reading saved networks...", showCheckbox: true)
                 } else if let errorMessage = controller.errorMessage, controller.networks.isEmpty {
                     VStack(spacing: Spacing.small) {
                         Spacer()

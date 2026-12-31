@@ -69,16 +69,7 @@ struct SystemAssetAdvisorView: View {
     }
 
     private var loadingView: some View {
-        VStack(spacing: Spacing.medium) {
-            Spacer()
-            ProgressView()
-                .controlSize(.large)
-            Text("Scanning system AI and asset models...")
-                .font(.body)
-                .foregroundStyle(.secondary)
-            Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        SkeletonCardsView(cards: 3, statusText: "Scanning system AI and asset models...")
     }
 
     private var emptyView: some View {

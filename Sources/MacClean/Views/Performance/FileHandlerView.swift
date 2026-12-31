@@ -47,11 +47,7 @@ struct FileHandlerView: View {
             Divider()
 
             if controller.isLoading {
-                Spacer()
-                ProgressView()
-                    .controlSize(.large)
-                    .tint(.primary)
-                Spacer()
+                SkeletonListView(rows: 7, statusText: "Loading file associations...")
             } else if controller.handlers.isEmpty {
                 Spacer()
                 VStack(spacing: Spacing.medium) {

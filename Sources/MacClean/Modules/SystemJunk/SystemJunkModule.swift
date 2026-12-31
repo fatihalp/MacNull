@@ -17,6 +17,7 @@ public struct SystemJunkModule: ScanModule {
         IDECachesCategory(),
         AIToolCachesCategory(),
         AppCachesCategory(),
+        AppLeftoversCategory(),
         UserCacheCategory(),
         SystemCacheCategory(),
         UserLogCategory(),
@@ -31,7 +32,6 @@ public struct SystemJunkModule: ScanModule {
         UnusedDiskImagesCategory(),
         UniversalBinariesCategory(),
         DeletedUsersCategory(),
-        AppLeftoversCategory(),
     ]
 
     public func scan() async -> [ScanResult] {
@@ -42,35 +42,49 @@ public struct SystemJunkModule: ScanModule {
         onProgress: (@Sendable (_ phase: String, _ count: Int, _ bytes: UInt64, _ fraction: Double) -> Void)?
     ) async -> [ScanResult] {
         let categories = Self.allCategories
-        var results: [ScanResult] = []
+        let total = Double(categories.count)
+        let maxConcurrency = min(4, max(2, ProcessInfo.processInfo.activeProcessorCount))
+
+        var orderedResults = [ScanResult?](repeating: nil, count: categories.count)
+        var completedCount = 0
         var runningCount = 0
         var runningBytes: UInt64 = 0
-        let total = Double(categories.count)
 
-        for (index, junkCategory) in categories.enumerated() {
-            if Task.isCancelled { break }
+        await withTaskGroup(of: (index: Int, name: String, result: ScanResult?).self) { group in
+            var nextIndex = 0
 
-            let scanCategory = junkCategory.scanCategory
-            let startFraction = Double(index) / total
-            let midFraction = (Double(index) + 0.5) / total
-            let endFraction = Double(index + 1) / total
-            let baseCount = runningCount
-            let baseBytes = runningBytes
-            onProgress?(scanCategory.displayName, runningCount, runningBytes, startFraction)
-
-            let items = await scanItems(for: junkCategory) { count, bytes in
-                onProgress?(scanCategory.displayName, baseCount + count, baseBytes + bytes, midFraction)
+            func enqueueNext() {
+                guard nextIndex < categories.count, !Task.isCancelled else { return }
+                let index = nextIndex
+                let junkCategory = categories[index]
+                nextIndex += 1
+                group.addTask {
+                    let scanCategory = junkCategory.scanCategory
+                    let items = await self.scanItems(for: junkCategory) { _, _ in }
+                    let result = items.isEmpty
+                        ? nil
+                        : ScanResult(category: scanCategory, items: items, autoSelect: scanCategory.autoSelect)
+                    return (index, scanCategory.displayName, result)
+                }
             }
 
-            if !items.isEmpty {
-                let result = ScanResult(category: scanCategory, items: items, autoSelect: scanCategory.autoSelect)
-                results.append(result)
-                runningCount += result.fileCount
-                runningBytes += result.totalSize
+            for _ in 0..<min(maxConcurrency, categories.count) {
+                enqueueNext()
             }
-            onProgress?(scanCategory.displayName, runningCount, runningBytes, endFraction)
+
+            for await outcome in group {
+                completedCount += 1
+                if let result = outcome.result {
+                    orderedResults[outcome.index] = result
+                    runningCount += result.fileCount
+                    runningBytes += result.totalSize
+                }
+                onProgress?(outcome.name, runningCount, runningBytes, Double(completedCount) / total)
+                enqueueNext()
+            }
         }
 
+        let results = orderedResults.compactMap { $0 }
         var claims = ScanPathClaims()
         return claims.claim(results)
             .filteringUncleanable()

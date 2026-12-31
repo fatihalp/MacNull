@@ -215,11 +215,7 @@ struct ModuleContainerView: View {
                         selectedItems = review.data.selectedURLs(flags: review.snapshot())
                     }
                 } else {
-                    VStack {
-                        Spacer()
-                        ProgressView().controlSize(.regular)
-                        Spacer()
-                    }
+                    SkeletonSplitView(rows: 7, statusText: "Preparing review...")
                 }
             }
             .task(id: resultsKey) {

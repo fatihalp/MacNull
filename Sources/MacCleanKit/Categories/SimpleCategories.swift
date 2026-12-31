@@ -181,12 +181,11 @@ public struct IncompleteDownloadsCategory: JunkCategory {
             ScanTarget(
                 path: MCConstants.downloads,
                 recursive: false,
-                fileExtensions: ["download", "crdownload", "part", "partial", "tmp", "prlupd-part"]
+                fileExtensions: ["tmp", "prlupd-part"]
             ),
             ScanTarget(
                 path: FileManager.default.temporaryDirectory,
-                recursive: true,
-                maxDepth: 2,
+                recursive: false,
                 minAge: 24 * 3600,
                 excludePatterns: MCConstants.darwinTempExcludePatterns
             ),

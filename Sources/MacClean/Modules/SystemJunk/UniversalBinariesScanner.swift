@@ -69,8 +69,7 @@ public enum UniversalBinariesScanner {
             atPath: appURL.appending(path: "Contents/_MASReceipt/receipt").path(percentEncoded: false)
         )
 
-        let lipoArchs = runLipoInfo(at: executableURL)
-        let archSet: Set<BinaryArch> = Set(lipoArchs.compactMap(BinaryArch.init(lipoName:)))
+        let archSet = MachOWalker.architectures(at: executableURL)
         guard !archSet.isEmpty else { return nil }
 
         let info = AppBundleInfo(
@@ -94,18 +93,16 @@ public enum UniversalBinariesScanner {
             originalArchCount = archSet.count
 
         case .skip(.alreadyThin):
-
             let embeddedFat = MachOWalker.fatBinaries(in: appURL)
                 .filter { $0.standardizedFileURL != executableURL.standardizedFileURL }
             var embeddedArchs: Set<BinaryArch> = []
             for binary in embeddedFat {
-                embeddedArchs.formUnion(runLipoInfo(at: binary).compactMap(BinaryArch.init(lipoName:)))
+                embeddedArchs.formUnion(MachOWalker.architectures(at: binary))
             }
             let extraArchs = embeddedArchs.subtracting([host.hostArch])
             guard !extraArchs.isEmpty else { return nil }
             fatBinaries = embeddedFat
             dropping = extraArchs
-
             originalArchCount = embeddedArchs.count
 
         default:
@@ -113,9 +110,8 @@ public enum UniversalBinariesScanner {
         }
 
         let totalFatBytes = fatBinaries.reduce(UInt64(0)) { sum, url in
-            let attrs = try? FileManager.default
-                .attributesOfItem(atPath: url.path(percentEncoded: false))
-            return sum + ((attrs?[.size] as? NSNumber)?.uint64Value ?? 0)
+            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(UInt64.init) ?? 0
+            return sum + size
         }
         let savings = UniversalBinariesPolicy.estimatedSavings(
             originalSize: totalFatBytes,
@@ -130,31 +126,6 @@ public enum UniversalBinariesScanner {
             allocatedSize: savings,
             isDirectory: true
         )
-    }
-
-    private static func runLipoInfo(at url: URL) -> [String] {
-        let process = Process()
-        let pipe = Pipe()
-        process.executableURL = URL(filePath: "/usr/bin/lipo")
-        process.arguments = ["-info", url.path(percentEncoded: false)]
-        process.standardOutput = pipe
-        process.standardError = Pipe()
-        guard (try? process.run()) != nil else { return [] }
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else { return [] }
-        let output = String(
-            data: pipe.fileHandleForReading.readDataToEndOfFile(),
-            encoding: .utf8
-        ) ?? ""
-        if let r = output.range(of: "are: ") {
-            return output[r.upperBound...]
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .split(separator: " ").map(String.init)
-        }
-        if let r = output.range(of: "is architecture: ") {
-            return [output[r.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)]
-        }
-        return []
     }
 }
 

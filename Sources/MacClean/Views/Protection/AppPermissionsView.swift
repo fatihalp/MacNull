@@ -31,16 +31,7 @@ struct AppPermissionsView: View {
 
             Group {
                 if controller.isLoading {
-                    VStack(spacing: Spacing.medium) {
-                        Spacer()
-                        ProgressView()
-                            .controlSize(.large)
-                            .tint(.primary)
-                        Text("Reading permissions...")
-                            .font(.body)
-                            .foregroundStyle(.primary.opacity(0.6))
-                        Spacer()
-                    }
+                    SkeletonListView(rows: 7, statusText: "Reading permissions...", showTrailingBadge: true)
                 } else {
                     list
                 }

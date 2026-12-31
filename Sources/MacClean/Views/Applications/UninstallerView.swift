@@ -46,15 +46,10 @@ struct UninstallerView: View {
             .padding(.vertical, Spacing.large)
 
             if controller.isLoading {
-                Spacer()
-                VStack(spacing: Spacing.medium) {
-                    ProgressView()
-                        .controlSize(.large)
-                    Text("Discovering installed apps...")
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
+                SkeletonSplitView(rows: 8, statusText: "Discovering installed apps...")
+                    .surfaceCard(cornerRadius: CornerRadius.medium)
+                    .padding(.horizontal, Spacing.xLarge)
+                    .padding(.bottom, Spacing.xLarge)
             } else {
                 HStack(spacing: Spacing.medium) {
                     TextField("Search apps...", text: $controller.searchText)
@@ -314,11 +309,7 @@ struct UninstallerView: View {
             .padding()
 
             if controller.isLoadingFiles {
-                Spacer()
-                ProgressView("Finding associated files...")
-                    .tint(.secondary)
-                    .font(.callout)
-                Spacer()
+                SkeletonListView(rows: 5, statusText: "Finding associated files...", showCheckbox: true)
             } else if !controller.associatedFiles.isEmpty {
                 let totalSize = controller.associatedFiles.reduce(0 as UInt64) { $0 + $1.size }
                 HStack {

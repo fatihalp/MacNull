@@ -29,33 +29,39 @@ public enum AppLeftoversScanner {
 
         guard !installed.isEmpty else { return [] }
 
+        let installedVendors = OrphanedAppFiles.vendorPrefixes(for: installed)
         let fm = FileManager.default
-        var items: [FileItem] = []
+        var candidates: [(url: URL, name: String, isDir: Bool)] = []
         var seenURLs: Set<URL> = []
 
         for root in roots ?? safeRoots {
             guard let entries = try? fm.contentsOfDirectory(
-                at: root, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]
+                at: root,
+                includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey],
+                options: [.skipsHiddenFiles]
             ) else { continue }
 
             for entry in entries {
-
+                let values = try? entry.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+                guard values?.isSymbolicLink != true else { continue }
                 let candidate = entry.lastPathComponent
-                guard OrphanedAppFiles.isOrphan(bundleID: candidate, installedBundleIDs: installed)
+                guard OrphanedAppFiles.isOrphan(bundleID: candidate, installedVendorPrefixes: installedVendors)
                 else { continue }
                 guard seenURLs.insert(entry.standardizedFileURL).inserted else { continue }
-
-                let size = DirectorySizing.allocatedSize(of: entry)
-                guard size > 0 else { continue }
-                let isDir = (try? entry.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? true
-                items.append(FileItem(
-                    url: entry,
-                    name: candidate,
-                    size: size,
-                    allocatedSize: size,
-                    isDirectory: isDir
-                ))
+                candidates.append((entry, candidate, values?.isDirectory ?? true))
             }
+        }
+
+        let items = candidates.compactMap { candidate -> FileItem? in
+            let size = DirectorySizing.allocatedSize(of: candidate.url)
+            guard size > 0 else { return nil }
+            return FileItem(
+                url: candidate.url,
+                name: candidate.name,
+                size: size,
+                allocatedSize: size,
+                isDirectory: candidate.isDir
+            )
         }
 
         return items.sorted { $0.size > $1.size }

@@ -165,6 +165,28 @@ final class ReviewSelection {
     }
 
     func apply(_ mode: ReviewSelectMode, toCategory id: Int) {
+        guard mode != .custom else { return }
+        applyWithoutNotify(mode, toCategory: id)
+        revision &+= 1
+    }
+
+    func apply(_ mode: ReviewSelectMode, toSection section: ReviewSection) {
+        guard mode != .custom else { return }
+        for id in section.categoryIDs {
+            applyWithoutNotify(mode, toCategory: id)
+        }
+        revision &+= 1
+    }
+
+    func applyToAll(_ mode: ReviewSelectMode) {
+        guard mode != .custom else { return }
+        for category in data.categories {
+            applyWithoutNotify(mode, toCategory: category.id)
+        }
+        revision &+= 1
+    }
+
+    private func applyWithoutNotify(_ mode: ReviewSelectMode, toCategory id: Int) {
         let category = data.categories[id]
         switch mode {
         case .all: write(category.range, to: true, category: id)
@@ -173,20 +195,8 @@ final class ReviewSelection {
             for group in category.groups {
                 write(group.range, to: Self.isSmartPick(group, in: category, mode: scanMode), category: id)
             }
-        case .custom: return
-        }
-        revision &+= 1
-    }
-
-    func apply(_ mode: ReviewSelectMode, toSection section: ReviewSection) {
-        for id in section.categoryIDs {
-            apply(mode, toCategory: id)
-        }
-    }
-
-    func applyToAll(_ mode: ReviewSelectMode) {
-        for category in data.categories {
-            apply(mode, toCategory: category.id)
+        case .custom:
+            break
         }
     }
 

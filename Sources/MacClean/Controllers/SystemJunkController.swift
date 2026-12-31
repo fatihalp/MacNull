@@ -52,8 +52,7 @@ final class SystemJunkController {
                 modules: [ModuleScanResult(
                     moduleID: module.id, moduleName: module.name,
                     categories: scanResults, scanDuration: 0
-                )],
-                includeEmptySystemJunkCategories: true
+                )]
             )
             guard !Task.isCancelled, generation == self.generation else { return }
             results = scanResults

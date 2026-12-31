@@ -393,12 +393,7 @@ struct ReviewBrowserView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if controller.isLoadingChildren {
-            VStack {
-                Spacer()
-                ProgressView().controlSize(.small)
-                Spacer()
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            SkeletonListView(rows: 6, statusText: "Loading contents...", showCheckbox: true)
         } else if baseNodes.isEmpty {
             VStack(spacing: Spacing.small) {
                 Spacer()

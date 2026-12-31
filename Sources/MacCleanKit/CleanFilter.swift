@@ -34,30 +34,32 @@ public extension Array where Element == ScanResult {
         excludedFolders: [String] = FolderExclusionPreferences.paths
     ) -> [ScanResult] {
         var parentWritableCache: [String: Bool] = [:]
-        return map { result in
-            ScanResult(
+        return compactMap { result in
+            let filteredItems = result.items.filter { item in
+                let url = item.url
+                if !excludedFolders.isEmpty && PathExclusion.isExcluded(url, by: excludedFolders) {
+                    return false
+                }
+                let path = url.path(percentEncoded: false)
+                let parent = (path as NSString).deletingLastPathComponent
+                let isParentWritable: Bool
+                if let cached = parentWritableCache[parent] {
+                    isParentWritable = cached
+                } else {
+                    let writable = access(parent, W_OK) == 0
+                    parentWritableCache[parent] = writable
+                    isParentWritable = writable
+                }
+                guard isParentWritable else { return false }
+                if item.isDirectory {
+                    return access(path, W_OK) == 0
+                }
+                return true
+            }
+            guard !filteredItems.isEmpty else { return nil }
+            return ScanResult(
                 category: result.category,
-                items: result.items.filter { item in
-                    let url = item.url
-                    if !excludedFolders.isEmpty && PathExclusion.isExcluded(url, by: excludedFolders) {
-                        return false
-                    }
-                    let path = url.path(percentEncoded: false)
-                    let parent = (path as NSString).deletingLastPathComponent
-                    let isParentWritable: Bool
-                    if let cached = parentWritableCache[parent] {
-                        isParentWritable = cached
-                    } else {
-                        let writable = access(parent, W_OK) == 0
-                        parentWritableCache[parent] = writable
-                        isParentWritable = writable
-                    }
-                    guard isParentWritable else { return false }
-                    if item.isDirectory {
-                        return access(path, W_OK) == 0
-                    }
-                    return true
-                },
+                items: filteredItems,
                 autoSelect: result.autoSelect
             )
         }

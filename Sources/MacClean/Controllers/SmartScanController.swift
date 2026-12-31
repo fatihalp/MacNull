@@ -76,7 +76,7 @@ final class SmartScanController {
         let generation = generation
         let currentMode = scanMode
         reviewTask = Task {
-            let data = await ReviewService.build(modules: results, includeEmptySystemJunkCategories: true)
+            let data = await ReviewService.build(modules: results)
             guard !Task.isCancelled, generation == self.generation else { return }
             moduleResults = results
             review = ReviewSelection(data: data, mode: currentMode)

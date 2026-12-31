@@ -172,7 +172,7 @@ public enum CLIRunner {
             return
         }
 
-        print("\u{001B}[1m=== MacClean System & Disk Status ===\u{001B}[0m")
+        print("\u{001B}[1m=== MacNull System & Disk Status ===\u{001B}[0m")
         print("Root Volume:        /")
         print("Total Capacity:     \(totalStr)")
         print("Used Space:         \(usedStr) (\(String(format: "%.1f", usedPct))%)")
@@ -216,25 +216,52 @@ public enum CLIRunner {
             print("\u{001B}[1mScanning system for cleanable files [Mode: \(config.mode == .deep ? "Deep" : "Safe")]...\u{001B}[0m")
         }
 
-        var results: [ModuleScanResult] = []
-        var claims = ScanPathClaims()
+        var orderedRaw: [(module: ScanModule, results: [ScanResult], duration: TimeInterval)?] =
+            Array(repeating: nil, count: modules.count)
         let startTime = Date()
+        var completedModules = 0
 
-        for (index, module) in modules.enumerated() {
-            if !config.isJson {
-                print("[\(index + 1)/\(modules.count)] Scanning \(module.name)...", terminator: "\r")
-                fflush(stdout)
+        await withTaskGroup(of: (index: Int, module: ScanModule, results: [ScanResult], duration: TimeInterval).self) { group in
+            let maxConcurrency = min(3, max(1, modules.count))
+            var nextIndex = 0
+
+            func enqueueNext() {
+                guard nextIndex < modules.count else { return }
+                let index = nextIndex
+                let module = modules[index]
+                nextIndex += 1
+                group.addTask {
+                    let moduleStart = Date()
+                    let scanResults = await module.scan()
+                    let duration = Date().timeIntervalSince(moduleStart)
+                    return (index, module, scanResults, duration)
+                }
             }
-            let moduleStart = Date()
-            let scanResults = await module.scan()
-            let duration = Date().timeIntervalSince(moduleStart)
-            let modResult = ModuleScanResult(
-                moduleID: module.id,
-                moduleName: module.name,
-                categories: claims.claim(scanResults),
-                scanDuration: duration
+
+            for _ in 0..<maxConcurrency {
+                enqueueNext()
+            }
+
+            for await outcome in group {
+                orderedRaw[outcome.index] = (outcome.module, outcome.results, outcome.duration)
+                completedModules += 1
+                if !config.isJson {
+                    print("[\(completedModules)/\(modules.count)] Finished \(outcome.module.name)...", terminator: "\r")
+                    fflush(stdout)
+                }
+                enqueueNext()
+            }
+        }
+
+        var claims = ScanPathClaims()
+        let results: [ModuleScanResult] = orderedRaw.compactMap { entry in
+            guard let entry else { return nil }
+            return ModuleScanResult(
+                moduleID: entry.module.id,
+                moduleName: entry.module.name,
+                categories: claims.claim(entry.results),
+                scanDuration: entry.duration
             )
-            results.append(modResult)
         }
 
         let totalDuration = Date().timeIntervalSince(startTime)
@@ -296,7 +323,8 @@ public enum CLIRunner {
                 if config.isVerbose {
                     let sortedItems = cat.items.sorted { $0.size > $1.size }.prefix(5)
                     for item in sortedItems {
-                        print("      - \(padR((item.url.path as NSString).lastPathComponent, 45)) \(padL(FileSizeFormatter.format(item.size), 12))")
+                        let label = item.name.isEmpty ? (item.url.path as NSString).lastPathComponent : item.name
+                        print("      - \(padR(label, 45)) \(padL(FileSizeFormatter.format(item.size), 12))")
                     }
                 }
             }

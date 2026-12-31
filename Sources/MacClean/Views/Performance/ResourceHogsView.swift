@@ -29,16 +29,7 @@ struct ResourceHogsView: View {
 
             Group {
                 if controller.isLoading && controller.rows.isEmpty {
-                    VStack(spacing: Spacing.medium) {
-                        Spacer()
-                        ProgressView()
-                            .controlSize(.large)
-                            .tint(.primary)
-                        Text("Reading processes...")
-                            .font(.body)
-                            .foregroundStyle(.primary.opacity(0.6))
-                        Spacer()
-                    }
+                    SkeletonListView(rows: 7, statusText: "Reading running processes...", showTrailingBadge: true)
                 } else if controller.rows.isEmpty {
                     VStack(spacing: Spacing.small) {
                         Spacer()

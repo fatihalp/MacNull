@@ -42,11 +42,16 @@ struct ModuleScanningView: View {
     let theme: ModuleTheme
 
     var body: some View {
-        VStack {
-            Spacer()
+        VStack(spacing: Spacing.xLarge) {
+            Spacer(minLength: Spacing.large)
             ScanProgressRing(progress: progress, phase: phase, detail: detail, theme: theme)
-            Spacer()
+            SkeletonListView(rows: 4, showCheckbox: true)
+                .frame(maxWidth: 640, maxHeight: 230)
+                .surfaceCard(cornerRadius: CornerRadius.large, background: Surface.elevated)
+                .opacity(0.8)
+            Spacer(minLength: Spacing.large)
         }
+        .padding(.horizontal, Spacing.section)
     }
 }
 

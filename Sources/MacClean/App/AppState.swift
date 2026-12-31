@@ -77,14 +77,6 @@ public final class AppState {
             DockerModule(),
             MailAttachmentsModule(),
             TrashBinsModule(),
-            OptimizationModule(),
-            MaintenanceModule(),
-            UninstallerModule(),
-            UpdaterModule(),
-            SpaceLensModule(),
-            LargeOldFilesModule(),
-            DuplicatesModule(),
-            ShredderModule(),
         ])
     }
 }

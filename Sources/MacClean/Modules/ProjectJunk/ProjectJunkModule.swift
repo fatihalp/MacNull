@@ -22,7 +22,7 @@ public struct ProjectJunkModule: ScanModule {
         guard !roots.isEmpty else { return [] }
         let scanner = self.scanner
         let results = await Task.detached(priority: .userInitiated) {
-            let items = scanner.scan(roots: roots, onProgress: { progress, count, bytes in
+            let items = await scanner.scan(roots: roots, onProgress: { progress, count, bytes in
                 onProgress?(name, count, bytes, progress)
             })
             return scanner.asScanResults(items)
