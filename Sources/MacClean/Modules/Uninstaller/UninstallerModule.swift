@@ -6,6 +6,7 @@ public struct UninstallerModule: ScanModule {
     public let id = "uninstaller"
     public let name = "Uninstaller"
     public let category = ModuleCategory.applications
+    public let includedInSmartScan = false
 
     public init() {}
 

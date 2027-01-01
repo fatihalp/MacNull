@@ -13,9 +13,10 @@ public struct DockerEngineClient: Sendable {
 
     public func reclaimableFindings() async -> [DockerReclaimFinding] {
         guard let docker = Self.executablePath() else { return [] }
-        let summary = await BoundedProcess.run(docker, DockerSystemDFParser.arguments, timeout: Self.probeTimeout)
+        async let summaryTask = BoundedProcess.run(docker, DockerSystemDFParser.arguments, timeout: Self.probeTimeout)
+        async let verboseTask = BoundedProcess.run(docker, DockerReclaimInventory.verboseArguments, timeout: Self.probeTimeout)
+        let (summary, verbose) = await (summaryTask, verboseTask)
         guard summary.succeeded else { return [] }
-        let verbose = await BoundedProcess.run(docker, DockerReclaimInventory.verboseArguments, timeout: Self.probeTimeout)
         return DockerReclaimInventory.findings(
             summary: DockerSystemDFParser.parse(summary.stdoutText),
             verbose: verbose.succeeded ? verbose.stdoutData : Data()

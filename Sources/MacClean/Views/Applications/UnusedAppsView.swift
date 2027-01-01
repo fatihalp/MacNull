@@ -54,15 +54,12 @@ struct UnusedAppsView: View {
 
             VStack(spacing: 0) {
                 if controller.isLoading || controller.isUninstalling {
-                    VStack(spacing: Spacing.medium) {
-                        Spacer()
-                        ProgressView().controlSize(.large)
-                        Text(controller.isUninstalling ? "Uninstalling..." : "Looking for unused apps...")
-                            .font(.body)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    SkeletonListView(
+                        rows: 7,
+                        statusText: controller.isUninstalling ? "Uninstalling..." : "Looking for unused apps...",
+                        showCheckbox: true,
+                        showTrailingBadge: true
+                    )
                 } else if UnusedApps.usageDataUnavailable(in: controller.records) {
                     VStack(spacing: Spacing.small) {
                         Spacer()

@@ -55,71 +55,60 @@ public struct BrowserCleanupModule: ScanModule {
     private func scanBrowserData(
         onProgress: (@Sendable (_ count: Int, _ bytes: UInt64) -> Void)? = nil
     ) async -> [FileItem] {
-        var targets: [ScanTarget] = []
+        let isFilteredByAge = timeFilter.maxAge != nil
+        let maxAge = timeFilter.maxAge
 
-        targets.append(ScanTarget(
-            path: MCConstants.safariCache,
-            recursive: true,
-            maxAge: timeFilter.maxAge
-        ))
-        targets.append(ScanTarget(
-            path: MCConstants.userContainers.appending(path: "com.apple.Safari/Data/Library/Caches"),
-            recursive: true,
-            maxAge: timeFilter.maxAge
-        ))
-        targets.append(ScanTarget(
-            path: MCConstants.userLibrary.appending(path: "Safari/Favicon Cache"),
-            recursive: true,
-            maxAge: timeFilter.maxAge
-        ))
-        targets.append(ScanTarget(
-            path: MCConstants.userLibrary.appending(path: "Safari/Touch Icons Cache"),
-            recursive: true,
-            maxAge: timeFilter.maxAge
-        ))
+        let directRoots: [URL] = [
+            MCConstants.safariCache,
+            MCConstants.userContainers.appending(path: "com.apple.Safari/Data/Library/Caches"),
+            MCConstants.userLibrary.appending(path: "Safari/Favicon Cache"),
+            MCConstants.userLibrary.appending(path: "Safari/Touch Icons Cache"),
+            MCConstants.userCaches.appending(path: "company.thebrowser.Browser"),
+            MCConstants.userCaches.appending(path: "Microsoft Edge"),
+            MCConstants.userCaches.appending(path: "com.operasoftware.Opera"),
+            MCConstants.userCaches.appending(path: "Vivaldi"),
+        ]
 
-        targets.append(ScanTarget(
-            path: MCConstants.chromeCache,
-            recursive: true,
-            maxAge: timeFilter.maxAge
-        ))
+        let profileContainerRoots: [URL] = [
+            MCConstants.chromeCache,
+            MCConstants.firefoxCache,
+            MCConstants.userCaches.appending(path: "BraveSoftware/Brave-Browser"),
+        ]
 
-        targets.append(ScanTarget(
-            path: MCConstants.firefoxCache,
-            recursive: true,
-            maxAge: timeFilter.maxAge
-        ))
+        var targets: [ScanTarget] = directRoots.map {
+            ScanTarget(path: $0, recursive: isFilteredByAge, maxAge: maxAge)
+        }
 
-        targets.append(ScanTarget(
-            path: MCConstants.userCaches.appending(path: "company.thebrowser.Browser"),
-            recursive: true,
-            maxAge: timeFilter.maxAge
-        ))
-
-        targets.append(ScanTarget(
-            path: MCConstants.userCaches.appending(path: "BraveSoftware/Brave-Browser"),
-            recursive: true,
-            maxAge: timeFilter.maxAge
-        ))
-
-        targets.append(ScanTarget(
-            path: MCConstants.userCaches.appending(path: "Microsoft Edge"),
-            recursive: true,
-            maxAge: timeFilter.maxAge
-        ))
-
-        targets.append(ScanTarget(
-            path: MCConstants.userCaches.appending(path: "com.operasoftware.Opera"),
-            recursive: true,
-            maxAge: timeFilter.maxAge
-        ))
-
-        targets.append(ScanTarget(
-            path: MCConstants.userCaches.appending(path: "Vivaldi"),
-            recursive: true,
-            maxAge: timeFilter.maxAge
-        ))
+        for root in profileContainerRoots {
+            if isFilteredByAge {
+                targets.append(ScanTarget(path: root, recursive: true, maxAge: maxAge))
+            } else {
+                targets.append(contentsOf: Self.profileSubtargets(under: root))
+            }
+        }
 
         return await scanner.scan(targets: targets, onProgress: onProgress)
+    }
+
+    private static func profileSubtargets(under root: URL) -> [ScanTarget] {
+        guard let profiles = try? FileManager.default.contentsOfDirectory(
+            at: root,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        ) else {
+            return []
+        }
+
+        var targets: [ScanTarget] = []
+        for profile in profiles {
+            let isDir = (try? profile.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+            if isDir {
+                targets.append(ScanTarget(path: profile, recursive: false))
+            } else {
+                targets.append(ScanTarget(path: root, recursive: false))
+                break
+            }
+        }
+        return targets
     }
 }

@@ -4,16 +4,9 @@ import MacCleanKit
 public struct ProjectJunkScanner: Sendable {
     public init() {}
 
-    static let junkNames: Set<String> = [
-        "node_modules", "target", "build", ".build", "dist", ".next", ".nuxt",
-        ".turbo", ".parcel-cache", "Pods", ".venv", "venv", "__pycache__",
-        ".pytest_cache", ".gradle", ".dart_tool", "vendor",
-    ]
+    static var junkNames: Set<String> { ProjectJunkFinder.junkDirectoryNames }
 
-    private static let hiddenJunkNames: Set<String> = [
-        ".next", ".nuxt", ".turbo", ".parcel-cache", ".venv", ".build",
-        ".pytest_cache", ".gradle", ".dart_tool",
-    ]
+    private static var hiddenJunkNames: Set<String> { ProjectJunkFinder.hiddenJunkDirectoryNames }
 
     private static let excludedTopLevelHomeDirectories: Set<String> = [
         "Library", "Applications", "Movies", "Music", "Pictures", "Public", "Downloads",
@@ -24,7 +17,8 @@ public struct ProjectJunkScanner: Sendable {
     ]
 
     private static let maxDiscoveryDepth = 4
-    private static let maxDiscoveryDirectories = 2_000
+    private static let maxDiscoveryDirectoriesPerRoot = 500
+    private static let maxDiscoveryDirectoriesTotal = 2_500
 
     public static func defaultProjectRoots(
         home: URL = FileManager.default.homeDirectoryForCurrentUser
@@ -35,50 +29,61 @@ public struct ProjectJunkScanner: Sendable {
         let markers = ProjectJunkFinder.allProjectMarkers
         let resourceKeys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey, .isPackageKey]
 
-        var queue: [(url: URL, depth: Int)] = []
-        let topEntries = (try? fm.contentsOfDirectory(
+        let topEntries = ((try? fm.contentsOfDirectory(
             at: resolvedHome,
             includingPropertiesForKeys: Array(resourceKeys),
             options: [.skipsHiddenFiles]
-        )) ?? []
+        )) ?? []).sorted {
+            $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending
+        }
 
+        var topRoots: [URL] = []
         for entry in topEntries {
             let name = entry.lastPathComponent
-            if excludedTopLevelHomeDirectories.contains(name) || junkNames.contains(name) { continue }
+            if excludedTopLevelHomeDirectories.contains(name) || ProjectJunkFinder.isJunkDirectoryName(name) { continue }
             guard let values = try? entry.resourceValues(forKeys: resourceKeys),
                   values.isDirectory == true,
                   values.isSymbolicLink != true,
                   values.isPackage != true,
                   isAllowedRoot(entry) else { continue }
-            queue.append((entry, 1))
+            topRoots.append(entry)
         }
 
         var discoveredProjects: [URL] = []
-        var visited = 0
-        var head = 0
+        var totalVisited = 0
 
-        while head < queue.count && visited < maxDiscoveryDirectories {
-            let current = queue[head]
-            head += 1
-            visited += 1
+        for topRoot in topRoots {
+            guard totalVisited < maxDiscoveryDirectoriesTotal else { break }
+            var queue: [(url: URL, depth: Int)] = [(topRoot, 1)]
+            var rootVisited = 0
+            var head = 0
 
-            let currentPath = normalized(current.url)
-            let childNames = (try? fm.contentsOfDirectory(atPath: currentPath)) ?? []
-            if childNames.contains(where: { markers.contains($0) }) {
-                discoveredProjects.append(current.url)
-                continue
-            }
+            while head < queue.count,
+                  rootVisited < maxDiscoveryDirectoriesPerRoot,
+                  totalVisited < maxDiscoveryDirectoriesTotal {
+                let current = queue[head]
+                head += 1
+                rootVisited += 1
+                totalVisited += 1
 
-            guard current.depth < maxDiscoveryDepth else { continue }
+                let currentPath = normalized(current.url)
+                let childNames = (try? fm.contentsOfDirectory(atPath: currentPath)) ?? []
+                if childNames.contains(where: { markers.contains($0) }) {
+                    discoveredProjects.append(current.url)
+                    continue
+                }
 
-            for childName in childNames {
-                if childName.hasPrefix(".") || junkNames.contains(childName) { continue }
-                let childURL = current.url.appending(path: childName, directoryHint: .isDirectory)
-                guard let values = try? childURL.resourceValues(forKeys: resourceKeys),
-                      values.isDirectory == true,
-                      values.isSymbolicLink != true,
-                      values.isPackage != true else { continue }
-                queue.append((childURL, current.depth + 1))
+                guard current.depth < maxDiscoveryDepth else { continue }
+
+                for childName in childNames {
+                    if childName.hasPrefix(".") || ProjectJunkFinder.isJunkDirectoryName(childName) { continue }
+                    let childURL = current.url.appending(path: childName, directoryHint: .isDirectory)
+                    guard let values = try? childURL.resourceValues(forKeys: resourceKeys),
+                          values.isDirectory == true,
+                          values.isSymbolicLink != true,
+                          values.isPackage != true else { continue }
+                    queue.append((childURL, current.depth + 1))
+                }
             }
         }
 
@@ -124,60 +129,132 @@ public struct ProjectJunkScanner: Sendable {
         root: URL,
         maxDepth: Int = 6,
         onProgress: (@Sendable (Double, Int, UInt64) -> Void)? = nil
-    ) -> [ProjectJunkItem] {
-        scan(roots: [root], maxDepth: maxDepth, onProgress: onProgress)
+    ) async -> [ProjectJunkItem] {
+        await scan(roots: [root], maxDepth: maxDepth, onProgress: onProgress)
     }
 
     public func scan(
         roots: [URL],
         maxDepth: Int = 6,
         onProgress: (@Sendable (Double, Int, UInt64) -> Void)? = nil
-    ) -> [ProjectJunkItem] {
+    ) async -> [ProjectJunkItem] {
         let allowedRoots = roots.filter { Self.isAllowedRoot($0) }
         guard !allowedRoots.isEmpty else { return [] }
 
-        var allNodes: [ProjectTreeNode] = []
-        for root in allowedRoots {
-            if Task.isCancelled { return [] }
-            allNodes.append(contentsOf: collectNodes(root: root, maxDepth: maxDepth))
+        let maxConcurrency = min(6, max(2, ProcessInfo.processInfo.activeProcessorCount))
+        let allNodes: [ProjectTreeNode] = await withTaskGroup(of: [ProjectTreeNode].self) { group in
+            var collected: [ProjectTreeNode] = []
+            var nextIndex = 0
+
+            func enqueueNext() {
+                guard nextIndex < allowedRoots.count, !Task.isCancelled else { return }
+                let root = allowedRoots[nextIndex]
+                nextIndex += 1
+                group.addTask {
+                    self.collectNodes(root: root, maxDepth: maxDepth)
+                }
+            }
+
+            for _ in 0..<min(maxConcurrency, allowedRoots.count) {
+                enqueueNext()
+            }
+
+            for await batch in group {
+                collected.append(contentsOf: batch)
+                enqueueNext()
+            }
+            return collected
         }
+        guard !Task.isCancelled else { return [] }
         let matches = ProjectJunkFinder.find(nodes: allNodes)
         onProgress?(Self.walkShare, 0, 0)
+        guard !matches.isEmpty else { return [] }
 
-        var items: [ProjectJunkItem] = []
-        var runningBytes: UInt64 = 0
-        for (index, item) in matches.enumerated() {
-            if Task.isCancelled { return [] }
-            let bytes = Self.directoryBytes(URL(filePath: item.path, directoryHint: .isDirectory))
-            runningBytes += bytes
-            items.append(ProjectJunkItem(
-                path: item.path,
-                projectPath: item.projectPath,
-                kind: item.kind,
-                bytes: bytes,
-                projectModified: item.projectModified
-            ))
-            let fraction = Self.walkShare + (1 - Self.walkShare) * Double(index + 1) / Double(matches.count)
-            onProgress?(fraction, items.count, runningBytes)
+        let totalMatches = Double(matches.count)
+        let items: [ProjectJunkItem] = await withTaskGroup(of: ProjectJunkItem?.self) { group in
+            var results: [ProjectJunkItem] = []
+            results.reserveCapacity(matches.count)
+            var runningBytes: UInt64 = 0
+            var nextIndex = 0
+
+            func enqueueNext() {
+                guard nextIndex < matches.count, !Task.isCancelled else { return }
+                let match = matches[nextIndex]
+                nextIndex += 1
+                group.addTask {
+                    guard !Task.isCancelled else { return nil }
+                    let bytes = Self.directoryBytes(URL(filePath: match.path, directoryHint: .isDirectory))
+                    guard bytes > 0 else { return nil }
+                    return ProjectJunkItem(
+                        path: match.path,
+                        projectPath: match.projectPath,
+                        kind: match.kind,
+                        bytes: bytes,
+                        projectModified: match.projectModified
+                    )
+                }
+            }
+
+            for _ in 0..<min(maxConcurrency, matches.count) {
+                enqueueNext()
+            }
+
+            var completed = 0
+            for await item in group {
+                completed += 1
+                if let item {
+                    results.append(item)
+                    runningBytes += item.bytes
+                }
+                let fraction = Self.walkShare + (1 - Self.walkShare) * Double(completed) / totalMatches
+                onProgress?(fraction, results.count, runningBytes)
+                enqueueNext()
+            }
+            return results
         }
-        return items
+        return items.sorted { lhs, rhs in
+            if lhs.bytes != rhs.bytes { return lhs.bytes > rhs.bytes }
+            return lhs.path < rhs.path
+        }
     }
 
     public func gitStatuses(for items: [ProjectJunkItem]) async -> [String: GitRepoStatus] {
         let uniqueProjects = Array(Set(items.map(\.projectPath)))
-        var statuses: [String: GitRepoStatus] = [:]
-        for projectPath in uniqueProjects {
-            if Task.isCancelled { break }
-            let outcome = await BoundedProcess.run(
-                "/usr/bin/git",
-                ["-C", projectPath, "status", "--porcelain=v1", "-b"],
-                timeout: .seconds(2)
-            )
-            if outcome.succeeded {
-                statuses[projectPath] = GitRepoStatus.parse(outcome.stdoutText)
+        guard !uniqueProjects.isEmpty else { return [:] }
+        let maxConcurrency = min(6, max(2, ProcessInfo.processInfo.activeProcessorCount))
+
+        return await withTaskGroup(of: (String, GitRepoStatus)?.self) { group in
+            var statuses: [String: GitRepoStatus] = [:]
+            statuses.reserveCapacity(uniqueProjects.count)
+            var nextIndex = 0
+
+            func enqueueNext() {
+                guard nextIndex < uniqueProjects.count, !Task.isCancelled else { return }
+                let projectPath = uniqueProjects[nextIndex]
+                nextIndex += 1
+                group.addTask {
+                    let outcome = await BoundedProcess.run(
+                        "/usr/bin/git",
+                        ["-C", projectPath, "status", "--porcelain=v1", "-b"],
+                        timeout: .seconds(2)
+                    )
+                    guard outcome.succeeded else { return nil }
+                    return (projectPath, GitRepoStatus.parse(outcome.stdoutText))
+                }
             }
+
+            for _ in 0..<min(maxConcurrency, uniqueProjects.count) {
+                enqueueNext()
+            }
+
+            for await result in group {
+                if let (path, status) = result {
+                    statuses[path] = status
+                }
+                enqueueNext()
+            }
+            return statuses
         }
-        return statuses
     }
 
     static func isAllowedRoot(_ root: URL) -> Bool {
@@ -248,7 +325,7 @@ public struct ProjectJunkScanner: Sendable {
                 continue
             }
             nodes.append(node(path: path, url: url, fm: fm))
-            if Self.junkNames.contains(name) {
+            if ProjectJunkFinder.isJunkDirectoryName(name) {
                 enumerator.skipDescendants()
             }
         }

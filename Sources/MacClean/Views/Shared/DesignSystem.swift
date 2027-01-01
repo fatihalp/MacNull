@@ -22,9 +22,44 @@ enum CornerRadius {
 
 enum Surface {
     static let content = Color(nsColor: .textBackgroundColor)
+    static let elevated = Color(nsColor: .controlBackgroundColor)
     static let window = Color(nsColor: .windowBackgroundColor)
     static let subtle = Color.primary.opacity(0.04)
     static let selected = Color.accentColor.opacity(0.12)
+    static let divider = Color(nsColor: .separatorColor)
+    static let skeletonBase = Color.primary.opacity(0.07)
+    static let skeletonHighlight = Color.primary.opacity(0.14)
+}
+
+enum FeedbackColor {
+    static let positive = Color(nsColor: .systemGreen)
+    static let warning = Color(nsColor: .systemOrange)
+    static let critical = Color(nsColor: .systemRed)
+    static let info = Color(nsColor: .systemBlue)
+}
+
+struct SurfaceCardModifier: ViewModifier {
+    var cornerRadius: CGFloat = CornerRadius.large
+    var background: Color = Surface.content
+
+    func body(content: Content) -> some View {
+        content
+            .background(background)
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(Surface.divider.opacity(0.6), lineWidth: 1)
+            )
+    }
+}
+
+extension View {
+    func surfaceCard(
+        cornerRadius: CGFloat = CornerRadius.large,
+        background: Color = Surface.content
+    ) -> some View {
+        modifier(SurfaceCardModifier(cornerRadius: cornerRadius, background: background))
+    }
 }
 
 public enum ModuleTheme {

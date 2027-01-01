@@ -6,6 +6,7 @@ public struct OptimizationModule: ScanModule {
     public let id = "optimization"
     public let name = "Optimization"
     public let category = ModuleCategory.performance
+    public let includedInSmartScan = false
 
     public init() {}
 

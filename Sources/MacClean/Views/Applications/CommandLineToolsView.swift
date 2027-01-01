@@ -50,15 +50,11 @@ struct CommandLineToolsView: View {
     @ViewBuilder
     private var content: some View {
         if controller.isLoading || controller.isUninstalling {
-            VStack(spacing: Spacing.medium) {
-                Spacer()
-                ProgressView().controlSize(.large)
-                Text(controller.isUninstalling ? "Uninstalling..." : "Looking for tools...")
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                Spacer()
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            SkeletonListView(
+                rows: 7,
+                statusText: controller.isUninstalling ? "Uninstalling..." : "Looking for Homebrew tools...",
+                showCheckbox: true
+            )
         } else if !controller.hasHomebrew {
             message("Homebrew is not installed", detail: "There are no Homebrew tools to manage on this Mac.")
         } else if controller.formulae.isEmpty {

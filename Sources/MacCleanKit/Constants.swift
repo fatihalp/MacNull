@@ -99,32 +99,24 @@ public enum MCConstants {
     public static let speechRecognitionAsset: URL = mobileAssetsV2.appending(path: "com_apple_MobileAsset_UAF_Speech_AutomaticSpeechRecognition")
 
     public static var darwinUserCacheDir: URL? {
-        var buf: [CChar] = [CChar](repeating: 0, count: 1024)
-        guard confstr(_CS_DARWIN_USER_CACHE_DIR, &buf, 1024) > 0 else { return nil }
-        var resolved: [CChar] = [CChar](repeating: 0, count: 1024)
-        if realpath(buf, &resolved) != nil {
-            let path: String = resolved.withUnsafeBufferPointer { (ptr: UnsafeBufferPointer<CChar>) -> String in
-                ptr.baseAddress.map { String(cString: $0) } ?? ""
-            }
-            if !path.isEmpty { return URL(filePath: path) }
-        }
-        let fallback: String = buf.withUnsafeBufferPointer { (ptr: UnsafeBufferPointer<CChar>) -> String in
-            ptr.baseAddress.map { String(cString: $0) } ?? ""
-        }
-        return fallback.isEmpty ? nil : URL(filePath: fallback)
+        darwinUserDirectory(_CS_DARWIN_USER_CACHE_DIR)
     }
 
     public static var darwinUserTempDir: URL? {
-        var buf: [CChar] = [CChar](repeating: 0, count: 1024)
-        guard confstr(_CS_DARWIN_USER_TEMP_DIR, &buf, 1024) > 0 else { return nil }
-        var resolved: [CChar] = [CChar](repeating: 0, count: 1024)
-        if realpath(buf, &resolved) != nil {
-            let path: String = resolved.withUnsafeBufferPointer { (ptr: UnsafeBufferPointer<CChar>) -> String in
+        darwinUserDirectory(_CS_DARWIN_USER_TEMP_DIR)
+    }
+
+    private static func darwinUserDirectory(_ name: Int32) -> URL? {
+        var buffer = [CChar](repeating: 0, count: 1024)
+        guard confstr(name, &buffer, buffer.count) > 0 else { return nil }
+        var resolved = [CChar](repeating: 0, count: 1024)
+        if realpath(buffer, &resolved) != nil {
+            let path = resolved.withUnsafeBufferPointer { ptr in
                 ptr.baseAddress.map { String(cString: $0) } ?? ""
             }
             if !path.isEmpty { return URL(filePath: path) }
         }
-        let fallback: String = buf.withUnsafeBufferPointer { (ptr: UnsafeBufferPointer<CChar>) -> String in
+        let fallback = buffer.withUnsafeBufferPointer { ptr in
             ptr.baseAddress.map { String(cString: $0) } ?? ""
         }
         return fallback.isEmpty ? nil : URL(filePath: fallback)
@@ -193,6 +185,7 @@ public enum MCConstants {
     public static let gradleCaches = home.appending(path: ".gradle/caches")
     public static let gradleDaemon = home.appending(path: ".gradle/daemon")
     public static let gradleWrapperDists = home.appending(path: ".gradle/wrapper/dists")
+    public static let gradleTmp = home.appending(path: ".gradle/.tmp")
     public static let cocoapodsCache = userCaches.appending(path: "CocoaPods")
     public static let swiftpmCache = userCaches.appending(path: "org.swift.swiftpm")
     public static let uvCache = userCaches.appending(path: "uv")
@@ -203,10 +196,18 @@ public enum MCConstants {
     public static let playwrightCache = userCaches.appending(path: "ms-playwright")
     public static let cypressCache = userCaches.appending(path: "Cypress")
     public static let dockerInstaller = userAppSupport.appending(path: "com.docker.install")
+    public static let electronDownloadCache = userCaches.appending(path: "electron")
+    public static let nodeGypCache = userCaches.appending(path: "node-gyp")
+    public static let goBuildCache = userCaches.appending(path: "go-build")
+    public static let poetryCache = userCaches.appending(path: "pypoetry")
+    public static let platformioCache = home.appending(path: ".platformio/.cache")
+    public static let arduinoStaging = userLibrary.appending(path: "Arduino15/staging")
+    public static let androidCache = home.appending(path: ".android/cache")
 
     public static let npxCache = home.appending(path: ".npm/_npx")
     public static let npmLogs = home.appending(path: ".npm/_logs")
     public static let puppeteerCache = home.appending(path: ".cache/puppeteer")
+    public static let huggingfaceCache = home.appending(path: ".cache/huggingface")
     public static let xdgCacheHome = home.appending(path: ".cache")
     public static let vcpkgCache = home.appending(path: ".cache/vcpkg")
     public static let vcpkgDownloads = home.appending(path: "vcpkg/downloads")
@@ -215,48 +216,75 @@ public enum MCConstants {
     public static let turboHomeCache = home.appending(path: ".turbo/cache")
     public static let herdNodeVersions = userAppSupport.appending(path: "Herd/config/nvm/versions/node")
     public static let herdDefaultNodeAlias = userAppSupport.appending(path: "Herd/config/nvm/alias/default")
+    public static let nvmNodeVersions = home.appending(path: ".nvm/versions/node")
+    public static let nvmDefaultNodeAlias = home.appending(path: ".nvm/alias/default")
     public static let claudeDesktopCodeVersions = userAppSupport.appending(path: "Claude/claude-code")
+    public static let claudeLocalVersions = home.appending(path: ".local/share/claude/versions")
+    public static let claudeCliNodeCache = userCaches.appending(path: "claude-cli-nodejs")
+    public static let chromeHeadlessCache = userAppSupport.appending(path: "Google/Chrome-headless")
     public static let userDiagnosticReports = userLogs.appending(path: "DiagnosticReports")
     public static let systemDiagnosticReports = URL(filePath: "/Library/Logs/DiagnosticReports")
 
+    private static let chromiumProfileCacheSubpaths: [String] = [
+        "Service Worker/CacheStorage",
+        "Service Worker/ScriptCache",
+        "Code Cache",
+        "GPUCache",
+        "DawnWebGPUCache",
+        "DawnGraphiteCache",
+    ]
+
+    public static func chromiumProfileCaches(under browserRoot: URL) -> [URL] {
+        let fm = FileManager.default
+        let entries = (try? fm.contentsOfDirectory(
+            at: browserRoot,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        )) ?? []
+        var profileDirs = entries.filter { url in
+            let name = url.lastPathComponent
+            let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+            return isDir && (name == "Default" || name.hasPrefix("Profile "))
+        }
+        if profileDirs.isEmpty {
+            profileDirs = [browserRoot.appending(path: "Default")]
+        }
+        return profileDirs.flatMap { profileDir in
+            chromiumProfileCacheSubpaths.map { profileDir.appending(path: $0) }
+        }
+    }
+
     public static var chromeAppCaches: [URL] {
-        [
-            userAppSupport.appending(path: "Google/Chrome/Default/Service Worker/CacheStorage"),
-            userAppSupport.appending(path: "Google/Chrome/Default/Service Worker/ScriptCache"),
-            userAppSupport.appending(path: "Google/Chrome/Default/Code Cache"),
-            userAppSupport.appending(path: "Google/Chrome/Default/GPUCache"),
-            userAppSupport.appending(path: "Google/Chrome/Default/DawnWebGPUCache"),
-            userAppSupport.appending(path: "Google/Chrome/Default/DawnGraphiteCache"),
-            userAppSupport.appending(path: "Google/Chrome/OptGuideOnDeviceModel"),
-            userAppSupport.appending(path: "Google/Chrome/optimization_guide_model_store"),
-            userAppSupport.appending(path: "Google/Chrome/component_crx_cache"),
-            userAppSupport.appending(path: "Google/Chrome/extensions_crx_cache"),
-            userAppSupport.appending(path: "Google/Chrome/WasmTtsEngine"),
-            userAppSupport.appending(path: "Google/Chrome/GPUPersistentCache"),
-            userAppSupport.appending(path: "Google/Chrome/GraphiteDawnCache"),
-            userAppSupport.appending(path: "Google/Chrome/screen_ai"),
+        let chromeRoot = userAppSupport.appending(path: "Google/Chrome")
+        return chromiumProfileCaches(under: chromeRoot) + [
+            chromeRoot.appending(path: "OptGuideOnDeviceModel"),
+            chromeRoot.appending(path: "optimization_guide_model_store"),
+            chromeRoot.appending(path: "component_crx_cache"),
+            chromeRoot.appending(path: "extensions_crx_cache"),
+            chromeRoot.appending(path: "WasmTtsEngine"),
+            chromeRoot.appending(path: "GPUPersistentCache"),
+            chromeRoot.appending(path: "GraphiteDawnCache"),
+            chromeRoot.appending(path: "screen_ai"),
+            chromeHeadlessCache,
             userAppSupport.appending(path: "Google/GoogleUpdater/crx_cache"),
         ]
     }
 
     public static var braveAppCaches: [URL] {
-        [
+        let braveRoot = userAppSupport.appending(path: "BraveSoftware/Brave-Browser")
+        return chromiumProfileCaches(under: braveRoot) + [
             userCaches.appending(path: "com.brave.Browser"),
             userCaches.appending(path: "BraveSoftware"),
-            userAppSupport.appending(path: "BraveSoftware/Brave-Browser/Default/Service Worker/CacheStorage"),
-            userAppSupport.appending(path: "BraveSoftware/Brave-Browser/Default/Code Cache"),
-            userAppSupport.appending(path: "BraveSoftware/Brave-Browser/Default/GPUCache"),
         ]
     }
 
     public static var desktopAppCaches: [URL] {
-        electronEditorCaches("Claude")
-            + electronEditorCaches("Wispr Flow")
+        electronEditorCaches("Wispr Flow")
+            + electronEditorCaches("Docker Desktop")
             + electronEditorCaches("Postman")
             + electronEditorCaches("Slack")
             + electronEditorCaches("discord")
             + [
-                userCaches.appending(path: "com.anthropic.claudefordesktop.ShipIt"),
                 userCaches.appending(path: "com.spotify.client/Data"),
                 userCaches.appending(path: "com.spotify.client/Storage"),
                 userCaches.appending(path: "com.spotify.client/Browser"),
@@ -278,11 +306,54 @@ public enum MCConstants {
     public static let copilotSdkCache = userCaches.appending(path: "github-copilot-sdk")
     public static let copilotCache = userCaches.appending(path: "copilot")
 
+    private static let electronCacheSubpaths: [String] = [
+        "Cache",
+        "Cache.noindex",
+        "Code Cache",
+        "Code Cache.noindex",
+        "GPUCache",
+        "CachedData",
+        "CachedProfilesData",
+        "CachedExtensionVSIXs",
+        "DawnWebGPUCache",
+        "DawnGraphiteCache",
+        "GraphiteDawnCache",
+        "Service Worker/CacheStorage",
+        "Service Worker/ScriptCache",
+        "Crashpad",
+        "logs",
+    ]
+
+    private static let electronPartitionCacheSubpaths: [String] = [
+        "Cache",
+        "Cache.noindex",
+        "Code Cache",
+        "Code Cache.noindex",
+        "GPUCache",
+        "DawnWebGPUCache",
+        "DawnGraphiteCache",
+        "GraphiteDawnCache",
+        "Service Worker/CacheStorage",
+        "Service Worker/ScriptCache",
+    ]
+
     public static func electronEditorCaches(_ appSupportName: String) -> [URL] {
         let base = userAppSupport.appending(path: appSupportName)
-        return ["Cache", "Code Cache", "GPUCache", "CachedData", "CachedProfilesData", "GraphiteDawnCache", "Crashpad", "logs"]
-            .map { base.appending(path: $0) }
+        var urls = electronCacheSubpaths.map { base.appending(path: $0) }
+        let partitionsRoot = base.appending(path: "Partitions")
+        if let partitions = try? FileManager.default.contentsOfDirectory(
+            at: partitionsRoot,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        ) {
+            for partition in partitions {
+                guard (try? partition.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { continue }
+                urls.append(contentsOf: electronPartitionCacheSubpaths.map { partition.appending(path: $0) })
+            }
+        }
+        return urls
     }
+
     public static var antigravityCaches: [URL] {
         electronEditorCaches("Antigravity")
             + electronEditorCaches("Antigravity IDE")
@@ -303,8 +374,11 @@ public enum MCConstants {
                 userCaches.appending(path: "com.google.antigravity.ShipIt"),
             ]
     }
+
     public static var codexCaches: [URL] {
-        electronEditorCaches("Codex")
+        let codexAppSupport = userAppSupport.appending(path: "Codex")
+        return electronEditorCaches("Codex")
+            + chromiumProfileCaches(under: codexAppSupport)
             + [
                 home.appending(path: ".codex/sessions"),
                 home.appending(path: ".codex/archived_sessions"),
@@ -316,6 +390,7 @@ public enum MCConstants {
                 home.appending(path: ".codex/logs_2.sqlite-shm"),
                 home.appending(path: ".codex/visualizations"),
                 home.appending(path: ".codex/shell_snapshots"),
+                home.appending(path: ".codex/turn-diff-snapshots"),
                 home.appending(path: ".codex/ambient-suggestions"),
                 home.appending(path: ".codex/browser"),
                 home.appending(path: ".codex/tmp"),
@@ -325,14 +400,16 @@ public enum MCConstants {
                 home.appending(path: ".codex/plugins/cache"),
                 home.appending(path: ".codex/plugins/.remote-plugin-install-staging"),
                 home.appending(path: ".cache/codex-runtimes"),
-                home.appending(path: ".cache/puppeteer"),
-                userAppSupport.appending(path: "Codex/component_crx_cache"),
-                userAppSupport.appending(path: "Codex/artifact-sessions"),
+                codexAppSupport.appending(path: "component_crx_cache"),
+                codexAppSupport.appending(path: "artifact-sessions"),
+                codexAppSupport.appending(path: "WasmTtsEngine"),
+                codexAppSupport.appending(path: "OnDeviceHeadSuggestModel"),
                 userCaches.appending(path: "Codex"),
                 userCaches.appending(path: "com.openai.codex"),
                 userCaches.appending(path: "com.openai.codex.ShipIt"),
             ]
     }
+
     public static var claudeCaches: [URL] {
         electronEditorCaches("Claude")
             + [
@@ -342,7 +419,9 @@ public enum MCConstants {
                 home.appending(path: ".claude/shell-snapshots"),
                 home.appending(path: ".claude/telemetry"),
                 home.appending(path: ".claude/file-history"),
+                home.appending(path: ".claude/backups"),
                 home.appending(path: ".cache/claude"),
+                claudeCliNodeCache,
                 userAppSupport.appending(path: "Claude/Shared Dictionary"),
                 userAppSupport.appending(path: "Claude/claude-code-sessions"),
                 userCaches.appending(path: "com.anthropic.claudedesktop"),
@@ -351,6 +430,7 @@ public enum MCConstants {
                 userCaches.appending(path: "com.anthropic.claudefordesktop.ShipIt"),
             ]
     }
+
     public static var whatsAppCaches: [URL] {
         [
             userContainers.appending(path: "net.whatsapp.WhatsApp/Data/tmp"),
@@ -370,8 +450,10 @@ public enum MCConstants {
             userCaches.appending(path: "WhatsApp"),
         ]
     }
+
     public static var cursorCaches: [URL] { electronEditorCaches("Cursor") }
     public static var vscodeCaches: [URL] { electronEditorCaches("Code") }
+    public static var vscodiumCaches: [URL] { electronEditorCaches("VSCodium") }
     public static var windsurfCaches: [URL] { electronEditorCaches("Windsurf") }
     public static let zedCache = userCaches.appending(path: "dev.zed.Zed")
 
@@ -386,9 +468,14 @@ public enum MCConstants {
             uvCache,
             pnpmCache,
             ruffCache,
+            electronDownloadCache,
+            nodeGypCache,
+            goBuildCache,
+            poetryCache,
             zedCache,
             copilotSdkCache,
             copilotCache,
+            claudeCliNodeCache,
             userCaches.appending(path: "com.google.antigravity"),
             userCaches.appending(path: "com.google.antigravity.ShipIt"),
             userCaches.appending(path: "Codex"),
@@ -421,6 +508,7 @@ public enum MCConstants {
             uvXDGCache,
             pnpmXDGCache,
             puppeteerCache,
+            huggingfaceCache,
             vcpkgCache,
             opencodeCache,
             phpactorCache,

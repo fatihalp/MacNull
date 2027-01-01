@@ -38,15 +38,7 @@ struct BrowserExtensionsView: View {
 
             Group {
                 if controller.isLoading {
-                    VStack {
-                        Spacer()
-                        ProgressView().controlSize(.large)
-                        Text("Reading extensions...")
-                            .font(.body)
-                            .foregroundStyle(.primary.opacity(0.6))
-                        Spacer()
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    SkeletonListView(rows: 7, statusText: "Reading browser extensions...", showTrailingBadge: true)
                 } else if controller.scan.records.isEmpty {
                     VStack {
                         Spacer()

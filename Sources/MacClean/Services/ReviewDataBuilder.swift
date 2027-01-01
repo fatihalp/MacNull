@@ -4,24 +4,15 @@ import MacCleanKit
 
 enum ReviewDataBuilder {
 
-    private static let mergedUserCacheCategories: Set<ScanCategory> = [
-        .packageManagerCaches,
-        .ideCaches,
-        .aiToolCaches,
-        .appCaches,
-    ]
-
     static func build(
         modules: [ModuleScanResult],
-        runningBundleIDs: Set<String>,
-        includeEmptySystemJunkCategories: Bool = false
+        runningBundleIDs: Set<String>
     ) -> ReviewData {
         var items: [ReviewItem] = []
         items.reserveCapacity(modules.reduce(0) { $0 + $1.totalFileCount })
         var categories: [ReviewCategory] = []
         var sections: [ReviewSection] = []
         var appLookup: [String: URL?] = [:]
-        _ = modules.count > 1
 
         for module in modules {
             var categoryIDs: [Int] = []
@@ -29,7 +20,6 @@ enum ReviewDataBuilder {
             var sectionCount = 0
 
             let nonEmptyResults = module.categories.filter { !$0.items.isEmpty }
-            let hasUserCaches = nonEmptyResults.contains { $0.category == .userCaches }
 
             struct PreparedCategory {
                 let category: ScanCategory
@@ -38,70 +28,23 @@ enum ReviewDataBuilder {
                 let totalSize: UInt64
             }
 
-            var prepared: [PreparedCategory] = []
-            if module.moduleID == "system_junk" && hasUserCaches {
-                var bucketByName: [String: (bucket: ReviewGrouping.Bucket, autoSelect: Bool)] = [:]
-                for result in nonEmptyResults where result.category == .userCaches || mergedUserCacheCategories.contains(result.category) {
-                    let buckets = ReviewGrouping.buckets(
-                        for: result.category,
-                        items: result.items.map(ReviewItem.init)
-                    )
-                    for b in buckets {
-                        if var existing = bucketByName[b.name] {
-                            existing.bucket.items.append(contentsOf: b.items)
-                            existing.bucket.size += b.size
-                            existing.bucket.roots.formUnion(b.roots)
-                            existing.autoSelect = existing.autoSelect && result.autoSelect
-                            bucketByName[b.name] = existing
-                        } else {
-                            bucketByName[b.name] = (b, result.autoSelect)
-                        }
-                    }
-                }
-                var userCacheBuckets = Array(bucketByName.values)
-                userCacheBuckets.sort { $0.bucket.size > $1.bucket.size }
-                let userCacheSize = userCacheBuckets.reduce(0 as UInt64) { $0 + $1.bucket.size }
-                prepared.append(PreparedCategory(
-                    category: .userCaches,
-                    autoSelect: true,
-                    bucketInputs: userCacheBuckets,
-                    totalSize: userCacheSize
-                ))
-
-                for result in nonEmptyResults where result.category != .userCaches && !mergedUserCacheCategories.contains(result.category) {
-                    let buckets = ReviewGrouping.buckets(
-                        for: result.category,
-                        items: result.items.map(ReviewItem.init)
-                    ).sorted { $0.size > $1.size }
-                    let size = buckets.reduce(0 as UInt64) { $0 + $1.size }
-                    prepared.append(PreparedCategory(
-                        category: result.category,
-                        autoSelect: result.autoSelect,
-                        bucketInputs: buckets.map { ($0, result.autoSelect) },
-                        totalSize: size
-                    ))
-                }
-            } else {
-                for result in nonEmptyResults {
-                    let buckets = ReviewGrouping.buckets(
-                        for: result.category,
-                        items: result.items.map(ReviewItem.init)
-                    ).sorted { $0.size > $1.size }
-                    let size = buckets.reduce(0 as UInt64) { $0 + $1.size }
-                    prepared.append(PreparedCategory(
-                        category: result.category,
-                        autoSelect: result.autoSelect,
-                        bucketInputs: buckets.map { ($0, result.autoSelect) },
-                        totalSize: size
-                    ))
-                }
+            var prepared: [PreparedCategory] = nonEmptyResults.map { result in
+                let buckets = ReviewGrouping.buckets(
+                    for: result.category,
+                    items: result.items.map(ReviewItem.init)
+                ).sorted { $0.size > $1.size }
+                let size = buckets.reduce(0 as UInt64) { $0 + $1.size }
+                return PreparedCategory(
+                    category: result.category,
+                    autoSelect: result.autoSelect,
+                    bucketInputs: buckets.map { ($0, result.autoSelect) },
+                    totalSize: size
+                )
             }
 
             prepared.sort { $0.totalSize > $1.totalSize }
 
-            var seenCategories = Set<ScanCategory>()
             for entry in prepared {
-                seenCategories.insert(entry.category)
                 let categoryStart = items.count
                 var groups: [ReviewNode] = []
                 groups.reserveCapacity(entry.bucketInputs.count)
@@ -334,8 +277,12 @@ enum ReviewGrouping {
             ReviewPath.normalized(MCConstants.rustupToolchains),
             ReviewPath.normalized(MCConstants.rustupUpdateHashes),
             ReviewPath.normalized(MCConstants.herdNodeVersions),
+            ReviewPath.normalized(MCConstants.nvmNodeVersions),
         ]
-        map[.aiToolCaches, default: []] += [ReviewPath.normalized(MCConstants.claudeDesktopCodeVersions)]
+        map[.aiToolCaches, default: []] += [
+            ReviewPath.normalized(MCConstants.claudeDesktopCodeVersions),
+            ReviewPath.normalized(MCConstants.claudeLocalVersions),
+        ]
         for (cat, roots) in map {
             var expanded: Set<String> = []
             for r: String in roots {
@@ -441,8 +388,19 @@ enum ReviewGrouping {
         if lower.contains("antigravity") || lower.contains(".gemini") { return "Antigravity (Gemini)" }
         if lower.contains("claude") { return "Claude" }
         if lower.contains("codex") { return "Codex" }
+        if lower.contains("huggingface") { return "HuggingFace" }
         if lower.contains("puppeteer") { return "Puppeteer" }
+        if lower.contains("platformio") { return "PlatformIO" }
+        if lower.contains("arduino") { return "Arduino" }
+        if lower.contains(".android") { return "Android" }
+        if lower.contains("electron") { return "Electron" }
+        if lower.contains("node-gyp") { return "node-gyp" }
+        if lower.contains("go-build") { return "Go" }
+        if lower.contains("pypoetry") { return "Poetry" }
         if lower.contains("rustup") || lower.contains(".cargo") || lower.contains("cargo") { return "Rust" }
+        if lower.contains("vscodium") { return "VSCodium" }
+        if lower.contains("docker desktop") || lower.contains("com.docker.install") { return "Docker Desktop" }
+        if lower.contains("wispr flow") { return "Wispr Flow" }
         if lower.contains("windsurf") { return "Windsurf" }
         if lower.contains("cursor") { return "Cursor" }
         if lower.contains("code") && (lower.contains("vscode") || lower.contains("/code/")) { return "VS Code" }
@@ -450,7 +408,7 @@ enum ReviewGrouping {
         if lower.contains("copilot") { return "Copilot" }
         if lower.contains("opencode") { return "Opencode" }
         if lower.contains("corespotlight") || lower.contains("pipelinestorage") { return "Spotlight Document Index" }
-        if lower.contains("google/chrome") { return "Google Chrome" }
+        if lower.contains("google/chrome") || lower.contains("googleupdater") { return "Google Chrome" }
         if lower.contains("vcpkg") { return "vcpkg" }
         if lower.contains("mediaanalysisd") { return "Media Analysis" }
         if lower.contains("photoanalysisd") { return "Photo Analysis" }

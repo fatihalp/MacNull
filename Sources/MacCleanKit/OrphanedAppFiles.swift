@@ -12,14 +12,21 @@ public enum OrphanedAppFiles {
         "com.electron.",
     ]
 
+    public static func vendorPrefixes(for installedBundleIDs: Set<String>) -> Set<String> {
+        Set(installedBundleIDs.map { vendorPrefix(of: $0.lowercased()) })
+    }
+
     public static func isOrphan(bundleID: String, installedBundleIDs: Set<String>) -> Bool {
+        isOrphan(bundleID: bundleID, installedVendorPrefixes: vendorPrefixes(for: installedBundleIDs))
+    }
+
+    public static func isOrphan(bundleID: String, installedVendorPrefixes: Set<String>) -> Bool {
         let id = bundleID.lowercased()
         guard isBundleIDLike(id) else { return false }
         if neverFlagPrefixes.contains(where: { id.hasPrefix($0) }) {
             return false
         }
-        let vendor = vendorPrefix(of: id)
-        return !installedBundleIDs.contains { vendorPrefix(of: $0.lowercased()) == vendor }
+        return !installedVendorPrefixes.contains(vendorPrefix(of: id))
     }
 
     static func vendorPrefix(of id: String) -> String {

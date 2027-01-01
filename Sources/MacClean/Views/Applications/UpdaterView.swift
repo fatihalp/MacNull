@@ -30,9 +30,10 @@ struct UpdaterView: View {
             .padding(.vertical, Spacing.large)
 
             if controller.isChecking {
-                Spacer()
-                ScanProgressRing(progress: 0.5, phase: "Checking for updates...", theme: .applications)
-                Spacer()
+                SkeletonListView(rows: 6, statusText: "Checking for app updates...", showTrailingBadge: true)
+                    .surfaceCard(cornerRadius: CornerRadius.large)
+                    .padding(.horizontal, Spacing.xLarge)
+                    .padding(.bottom, Spacing.xLarge)
             } else if controller.hasChecked && controller.updates.isEmpty {
                 Spacer()
                 VStack(spacing: Spacing.large) {

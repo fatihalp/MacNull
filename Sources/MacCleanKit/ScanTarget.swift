@@ -13,6 +13,7 @@ public struct ScanTarget: Sendable, Equatable {
     public let skipHiddenDirectories: Bool
 
     public let excludedPaths: [URL]
+    private let excludedPathStrings: [String]
 
     public init(
         path: URL,
@@ -37,13 +38,13 @@ public struct ScanTarget: Sendable, Equatable {
         self.excludePatterns = excludePatterns
         self.skipHiddenDirectories = skipHiddenDirectories
         self.excludedPaths = excludedPaths
+        self.excludedPathStrings = excludedPaths.map { $0.path(percentEncoded: false) }
     }
 
     public func isExcludedPath(_ url: URL) -> Bool {
+        guard !excludedPathStrings.isEmpty else { return false }
         let path = url.path(percentEncoded: false)
-        return excludedPaths.contains {
-            PathExclusion.isInside(path, root: $0.path(percentEncoded: false))
-        }
+        return excludedPathStrings.contains { PathExclusion.isInside(path, root: $0) }
     }
 
     public static func isHiddenEntry(_ url: URL) -> Bool {

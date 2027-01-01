@@ -52,16 +52,7 @@ struct OptimizationView: View {
                 } else if appState.selectedOptimizationTab == 5 {
                     SystemAssetAdvisorView()
                 } else if controller.isLoading {
-                    VStack(spacing: Spacing.medium) {
-                        Spacer()
-                        ProgressView()
-                            .controlSize(.large)
-                            .tint(.primary)
-                        Text("Loading items...")
-                            .font(.body)
-                            .foregroundStyle(.primary.opacity(0.6))
-                        Spacer()
-                    }
+                    SkeletonListView(rows: 7, statusText: "Loading startup items...", showTrailingBadge: true)
                 } else {
                     Group {
                         switch appState.selectedOptimizationTab {

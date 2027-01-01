@@ -58,14 +58,6 @@ public struct BrokenLoginItemsCategory: JunkCategory {
                 }
             }
 
-            if let label = plist["Label"] as? String, label.contains(".") {
-                if !appExistsForBundleID(label) {
-                    if let path = programPath, !fileExists(path) {
-                        return true
-                    }
-                }
-            }
-
             return false
         }
     }

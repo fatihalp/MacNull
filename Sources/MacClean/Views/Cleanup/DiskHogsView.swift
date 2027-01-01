@@ -29,12 +29,7 @@ struct DiskHogsView: View {
 
             Group {
                 if controller.isLoading {
-                    VStack {
-                        Spacer()
-                        ProgressView().controlSize(.large)
-                        Spacer()
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    SkeletonCardsView(cards: 2, statusText: "Inspecting Docker and Xcode Simulators...")
                 } else {
                     List {
                         dockerSection

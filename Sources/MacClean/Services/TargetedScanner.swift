@@ -1,5 +1,6 @@
 import Foundation
 import Darwin
+import UniformTypeIdentifiers
 import MacCleanKit
 
 final class ProgressAccumulator: @unchecked Sendable {
@@ -66,7 +67,7 @@ public struct TargetedScanner: Sendable {
         let accumulator = ProgressAccumulator(onProgress: onProgress)
         return await withTaskGroup(of: (items: [FileItem], deniedPath: URL?).self) { group in
             for target in targets {
-                group.addTask { Self.scanTarget(target, accumulator: accumulator) }
+                group.addTask { await Self.scanTarget(target, accumulator: accumulator) }
             }
 
             var allItems: [FileItem] = []
@@ -99,7 +100,7 @@ public struct TargetedScanner: Sendable {
     private static func scanTarget(
         _ target: ScanTarget,
         accumulator: ProgressAccumulator
-    ) -> (items: [FileItem], deniedPath: URL?) {
+    ) async -> (items: [FileItem], deniedPath: URL?) {
         guard FileManager.default.fileExists(atPath: target.path.path(percentEncoded: false)) else {
             return ([], nil)
         }
@@ -108,28 +109,106 @@ public struct TargetedScanner: Sendable {
         }
         let items = target.recursive
             ? scanRecursively(target, accumulator: accumulator)
-            : scanTopLevel(target, accumulator: accumulator)
+            : await scanTopLevel(target, accumulator: accumulator)
         return (items, nil)
     }
 
-    private static func scanTopLevel(_ target: ScanTarget, accumulator: ProgressAccumulator) -> [FileItem] {
+    private struct DirectoryEntrySnapshot: Sendable {
+        let url: URL
+        let name: String
+        let isSymlink: Bool
+        let isPackage: Bool
+        let contentType: UTType?
+        let creationDate: Date?
+        let modificationDate: Date?
+    }
+
+    private static func scanTopLevel(
+        _ target: ScanTarget,
+        accumulator: ProgressAccumulator
+    ) async -> [FileItem] {
         guard let contents = try? FileManager.default.contentsOfDirectory(
             at: target.path,
             includingPropertiesForKeys: resourceKeys
         ) else { return [] }
 
-        var results: [FileItem] = []
+        let activeConversation = activeAntigravityConversation(for: target)
+        var fileItems: [FileItem] = []
+        var directoryEntries: [DirectoryEntrySnapshot] = []
+
         for url in contents {
             if Task.isCancelled { break }
+            if let activeConversation, url.path(percentEncoded: false).contains(activeConversation) {
+                continue
+            }
             guard !target.isExcludedPath(url),
                   let values = try? url.resourceValues(forKeys: resourceKeySet),
+                  values.isSymbolicLink != true,
                   matches(url, values: values, target: target)
             else { continue }
-            let item = makeFileItem(url, values: values)
-            results.append(item)
-            accumulator.add(bytes: item.size)
+
+            if values.isDirectory == true {
+                directoryEntries.append(DirectoryEntrySnapshot(
+                    url: url,
+                    name: values.name ?? url.lastPathComponent,
+                    isSymlink: values.isSymbolicLink ?? false,
+                    isPackage: values.isPackage ?? false,
+                    contentType: values.contentType,
+                    creationDate: values.creationDate,
+                    modificationDate: values.contentModificationDate
+                ))
+            } else {
+                let item = makeFileItem(url, values: values)
+                fileItems.append(item)
+                accumulator.add(bytes: item.size)
+            }
         }
-        return results
+
+        guard !directoryEntries.isEmpty else { return fileItems }
+
+        let maxConcurrency = min(6, max(2, ProcessInfo.processInfo.activeProcessorCount))
+        let minSize = target.minSize
+        let sizedDirectories: [FileItem] = await withTaskGroup(of: FileItem?.self) { group in
+            var results: [FileItem] = []
+            results.reserveCapacity(directoryEntries.count)
+            var nextIndex = 0
+
+            func enqueueNext() {
+                guard nextIndex < directoryEntries.count, !Task.isCancelled else { return }
+                let entry = directoryEntries[nextIndex]
+                nextIndex += 1
+                group.addTask {
+                    let directorySize = DirectorySizing.allocatedSize(of: entry.url)
+                    if let minSize, directorySize < minSize { return nil }
+                    let item = FileItem(
+                        url: entry.url,
+                        name: entry.name,
+                        size: directorySize,
+                        allocatedSize: directorySize,
+                        isDirectory: true,
+                        isSymlink: entry.isSymlink,
+                        isPackage: entry.isPackage,
+                        contentType: entry.contentType,
+                        creationDate: entry.creationDate,
+                        modificationDate: entry.modificationDate
+                    )
+                    accumulator.add(bytes: item.size)
+                    return item
+                }
+            }
+
+            for _ in 0..<min(maxConcurrency, directoryEntries.count) {
+                enqueueNext()
+            }
+
+            for await item in group {
+                if let item { results.append(item) }
+                enqueueNext()
+            }
+            return results
+        }
+
+        return fileItems + sizedDirectories
     }
 
     private static func scanRecursively(_ target: ScanTarget, accumulator: ProgressAccumulator) -> [FileItem] {
@@ -144,6 +223,10 @@ public struct TargetedScanner: Sendable {
         while let url = enumerator.nextObject() as? URL {
             if Task.isCancelled { break }
             guard let values = try? url.resourceValues(forKeys: resourceKeySet) else { continue }
+            if values.isSymbolicLink == true {
+                if values.isDirectory == true { enumerator.skipDescendants() }
+                continue
+            }
             let isDirectory = values.isDirectory == true
             let isPlainDirectory = isDirectory && values.isPackage != true
 
@@ -159,6 +242,7 @@ public struct TargetedScanner: Sendable {
 
             guard !isPlainDirectory, matches(url, values: values, target: target) else { continue }
             let item = makeFileItem(url, values: values)
+            if let minSize = target.minSize, item.size < minSize { continue }
             results.append(item)
             accumulator.add(bytes: item.size)
         }
@@ -178,7 +262,9 @@ public struct TargetedScanner: Sendable {
            !extensions.contains(url.pathExtension.lowercased()) {
             return false
         }
-        if let minSize = target.minSize, UInt64(values.fileSize ?? 0) < minSize {
+        if values.isDirectory != true,
+           let minSize = target.minSize,
+           UInt64(values.totalFileSize ?? values.fileSize ?? 0) < minSize {
             return false
         }
         if let modified = values.contentModificationDate {
